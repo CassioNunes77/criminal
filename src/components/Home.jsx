@@ -41,6 +41,8 @@ function Home({
   const missionTypingTimeoutRef = useRef(null)
   const [suspectsDbOpen, setSuspectsDbOpen] = useState(false)
   const [witnessesViewOpen, setWitnessesViewOpen] = useState(false)
+  /** Home (Omni): pasta bloqueada aberta em modal */
+  const [folderDenied, setFolderDenied] = useState(null)
   /** Por crime.id: após sair da investigação uma vez, não repetir typewriter do título ao voltar */
   const [investigationTitleIntroSeen, setInvestigationTitleIntroSeen] = useState({})
   const markInvestigationTitleIntroSeen = useCallback((crimeId) => {
@@ -263,7 +265,8 @@ function Home({
 
   // CRT monitor glitch effects - reduzidos para menos intensidade
   useEffect(() => {
-    if (showAbout) return // Don't apply glitches on about screen
+    // Sem glitch na tela inicial (visual Omni limpo) nem na leitura do ARQUIVO
+    if (showAbout || screen === 'home') return
 
     const glitchInterval = setInterval(() => {
       if (Math.random() < 0.15) {
@@ -291,11 +294,48 @@ function Home({
       clearInterval(flickerInterval)
       clearInterval(distortionInterval)
     }
-  }, [showAbout])
+  }, [showAbout, screen])
 
   // Keyboard: desktop = command-line mode, mobile = arrow keys, mission = Aceitar/Recusar, about/info = completar ou VOLTAR
   useEffect(() => {
     const handleKeyDown = (e) => {
+      const homeActions = ['start', 'about', 'info', 'privacy', ...(onShowStats ? ['stats'] : [])]
+
+      // Modal de pasta bloqueada: Enter/ESC fecham
+      if (folderDenied) {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          e.preventDefault()
+          setFolderDenied(null)
+        }
+        return
+      }
+
+      // ESC: fecha leitura (ARQUIVO/INFO/PRIVACY) ou recusa a missão
+      if (e.key === 'Escape') {
+        if (showAbout || showInfo || showPrivacy) {
+          e.preventDefault()
+          setShowAbout(false)
+          setShowInfo(false)
+          setShowPrivacy(false)
+          if (window?.history?.replaceState) window.history.replaceState(null, '', '/')
+          return
+        }
+        if (showMissionPreview) {
+          e.preventDefault()
+          handleRefuseMission()
+          return
+        }
+      }
+
+      if (showPrivacy && screen === 'home') {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          setShowPrivacy(false)
+          if (window?.history?.replaceState) window.history.replaceState(null, '', '/')
+        }
+        return
+      }
+
       // ARQUIVO ou INFO: Enter completa animação ou volta
       if (showAbout || showInfo) {
         if (e.key === 'Enter') {
@@ -335,7 +375,14 @@ function Home({
 
       if (isCommandLineMode) {
         // Command-line mode: type command, Enter to execute
-        if (e.key === 'Enter') {
+        if (screen === 'home' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          e.preventDefault()
+          const n = homeActions.length
+          setSelectedButton(prev => (e.key === 'ArrowDown' ? prev + 1 : prev - 1 + n) % n)
+        } else if (e.key === 'Enter' && screen === 'home' && !commandInput.trim()) {
+          e.preventDefault()
+          handleFileAction(homeActions[selectedButton] || 'start')
+        } else if (e.key === 'Enter') {
           e.preventDefault()
           const cmd = commandInput.trim().toUpperCase()
           const cmdLower = commandInput.trim().toLowerCase()
@@ -371,8 +418,8 @@ function Home({
           setCommandInput(prev => prev + e.key)
         }
       } else {
-        // Mobile: arrow keys + Enter
-        const fileCount = onShowStats ? 4 : 3
+        // Mobile: arrow keys + Enter (mesma ordem da lista de arquivos)
+        const fileCount = homeActions.length
         if (e.key === 'ArrowDown') {
           e.preventDefault()
           setSelectedButton(prev => (prev + 1) % fileCount)
@@ -381,22 +428,14 @@ function Home({
           setSelectedButton(prev => (prev - 1 + fileCount) % fileCount)
         } else if (e.key === 'Enter') {
           e.preventDefault()
-          if (selectedButton === 0) {
-            setShowMissionPreview(true)
-          } else if (selectedButton === 1) {
-            setShowAbout(true)
-          } else if (selectedButton === 2) {
-            setShowInfo(true)
-          } else if (selectedButton === 3 && onShowStats) {
-            onShowStats()
-          }
+          handleFileAction(homeActions[selectedButton] || 'start')
         }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [showAbout, showInfo, aboutComplete, infoComplete, showMissionPreview, missionComplete, missionButtonSelected, selectedButton, completeMissionAnimation, finalizeMissionAccept, handleRefuseMission, onShowStats, isCommandLineMode, isMobileLandscape, commandInput])
+  }, [showAbout, showInfo, showPrivacy, folderDenied, screen, aboutComplete, infoComplete, showMissionPreview, missionComplete, missionButtonSelected, selectedButton, completeMissionAnimation, finalizeMissionAccept, handleRefuseMission, onShowStats, isCommandLineMode, isMobileLandscape, commandInput])
 
   useEffect(() => {
     // Initialize typewriter sound
@@ -811,6 +850,229 @@ function Home({
     !showPrivacy &&
     !showMissionPreview
   const hideLeftMenuPanel = showAbout || showInfo
+
+  /* ===================== TELA INICIAL · visual "Omni" (DOS imersivo) ===================== */
+  const runHomeCommand = (raw) => {
+    const cmd = (raw || '').trim().toUpperCase()
+    const cmdLower = (raw || '').trim().toLowerCase()
+    if (cmd === 'INICIAR' || cmd === 'INICIAR.EXE') handleFileAction('start')
+    else if (cmd === 'ARQUIVO' || cmd === 'ARQUIVO.TXT') handleFileAction('about')
+    else if (cmd === 'INFO' || cmd === 'INFO.TXT') handleFileAction('info')
+    else if (cmd === 'PRIVACY' || cmd === 'PRIVACY.TXT') handleFileAction('privacy')
+    else if (cmd === '#*NEXO77') x7ActiveRef.current = true
+    else if (onShowStats && (cmd === 'STATS' || cmdLower === (typeof atob !== 'undefined' ? atob('c3RhdHM3Nw==') : 'stats77'))) onShowStats()
+    prevCommandRef.current = ''
+    setCommandInput('')
+  }
+
+  const closeHomeReading = () => {
+    setShowAbout(false)
+    setShowInfo(false)
+    setShowPrivacy(false)
+    if (window?.history?.replaceState) window.history.replaceState(null, '', '/')
+  }
+
+  if (screen === 'home') {
+    const OMNI_SIZES = { start: 1987, about: 2048, info: 512, privacy: 768, stats: 77 }
+    const selectedFile = dosFiles[selectedButton] || dosFiles[0]
+    const readingName = showAbout ? 'arquivo.txt' : showInfo ? 'info.txt' : showPrivacy ? 'privacy.txt' : null
+    const readingAction = showAbout ? 'about' : showInfo ? 'info' : 'privacy'
+    const readingLines = showAbout ? aboutLines : showInfo ? infoLines : PRIVACY_LINES
+    const readingComplete = showAbout ? aboutComplete : showInfo ? infoComplete : true
+    const caseLabel = crime ? `CASO #${crime.caseNumber || String(crime.id).slice(-4).padStart(4, '0')} · ${crime.type || 'CRIME'}` : ''
+    const pathLabel = readingName ? 'C:\\NEXO\\' : 'C:\\'
+
+    return (
+      <div className={`home home-omni ${isCommandLineMode ? 'omni-wide' : 'omni-narrow'}`}>
+        <div className="omni-roll" aria-hidden />
+
+        <div className="omni-frame">
+          <div className="omni-clock">{currentTime}</div>
+
+          <div className="omni-body">
+            {readingName ? (
+              <div
+                className="omni-reader"
+                onClick={() => {
+                  if (showAbout && !aboutComplete) completeAboutAnimation()
+                  else if (showInfo && !infoComplete) completeInfoAnimation()
+                }}
+                style={{ cursor: readingComplete ? 'default' : 'pointer' }}
+              >
+                <div className="omni-pane-head">
+                  <span>app: {readingName}</span>
+                  <span>|--FILE-&gt; {OMNI_SIZES[readingAction]}</span>
+                </div>
+                <div className="omni-reader-text">
+                  {readingLines.map((line, index) => (
+                    <div key={index} className={`omni-reader-line ${line === '' ? 'is-blank' : ''}`}>
+                      {line}
+                      {!showPrivacy && index === currentLineIndex && !readingComplete && !dots && (
+                        <span className="cursor-blink omni-cursor">█</span>
+                      )}
+                    </div>
+                  ))}
+                  {!showPrivacy && dots && <span className="omni-dots">{dots}</span>}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="omni-list" role="menu">
+                  {dosFiles.map((f, i) => (
+                    <button
+                      key={f.name}
+                      type="button"
+                      role="menuitem"
+                      className={`omni-row ${selectedButton === i ? 'is-selected' : ''}`}
+                      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSelectedButton(i) }}
+                      onClick={() => { setSelectedButton(i); handleFileAction(f.action) }}
+                    >
+                      <span className="omni-name">{f.name.toLowerCase()}</span>
+                      <span className="omni-tag">--FILE-&gt;</span>
+                    </button>
+                  ))}
+                  <div className="omni-row omni-row-sep" aria-hidden>
+                    <span className="omni-name">-------------</span>
+                    <span className="omni-tag" />
+                  </div>
+                  {dosFolders.map((folder) => (
+                    <button
+                      key={folder}
+                      type="button"
+                      role="menuitem"
+                      className="omni-row omni-row-folder"
+                      onClick={() => setFolderDenied(folder)}
+                    >
+                      <span className="omni-name">{folder}</span>
+                      <span className="omni-tag">&gt;FOLDER&lt;</span>
+                    </button>
+                  ))}
+                  <div className="omni-row omni-row-fill" aria-hidden>
+                    <span className="omni-name" />
+                    <span className="omni-tag" />
+                  </div>
+                </div>
+
+                <div className="omni-pane">
+                  <div className="omni-pane-head">
+                    <span>app: {selectedFile.name.toLowerCase()}</span>
+                    <span>|--FILE-&gt; {OMNI_SIZES[selectedFile.action]}</span>
+                  </div>
+                  <div className="omni-hero">
+                    <div className="omni-hero-1">NEXO</div>
+                    <div className="omni-hero-2">TERMINAL</div>
+                    <div className="omni-hero-sub">Full Version of Nexo Terminal</div>
+                    <div className="omni-hero-sub">Released 1987 · Intelligence Division</div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="omni-prompt">
+            <span className="omni-path">{pathLabel}&gt;</span>
+            {readingName ? (
+              <button type="button" className="omni-back" onClick={closeHomeReading}>VOLTAR</button>
+            ) : !titleAnimationComplete ? (
+              <span className="omni-boot">
+                {displayedText}
+                {showCursor && <span className="cursor-blink omni-cursor">█</span>}
+              </span>
+            ) : isMobileLandscape ? (
+              <>
+                <input
+                  ref={commandInputRef}
+                  type="text"
+                  value={commandInput}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    prevCommandRef.current = v
+                    setCommandInput(v)
+                    bufRef.current = [...bufRef.current.slice(-15), ...v.slice(-1)].slice(-8)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key?.length === 1) bufRef.current = [...bufRef.current.slice(-15), e.key].slice(-8)
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      runHomeCommand(commandInput)
+                    }
+                  }}
+                  className="omni-input"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                />
+                <span className="cursor-blink omni-cursor">█</span>
+              </>
+            ) : (
+              <span className="omni-boot">
+                {isCommandLineMode ? commandInput.toUpperCase() : ''}
+                <span className="cursor-blink omni-cursor">█</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="omni-version">NEXO-CIS.v1.0</div>
+
+        {showMissionPreview && crime && (
+          <div className="omni-modal-layer" role="dialog" aria-modal="true" aria-label="Missão">
+            <div className="omni-modal-band" aria-hidden />
+            <div className="omni-modal">
+              <div className="omni-modal-title">MISSÃO</div>
+              <div className="omni-modal-case">{caseLabel}</div>
+              <div
+                className="omni-modal-text"
+                onClick={!missionComplete ? completeMissionAnimation : undefined}
+                style={{ cursor: !missionComplete ? 'pointer' : 'default' }}
+              >
+                {missionLines.map((line, i) => (
+                  <div key={i} className={line === '' ? 'is-blank' : ''}>
+                    {line}
+                    {i === missionCurrentLineIndex && !missionComplete && !missionDots && (
+                      <span className="cursor-blink omni-cursor">█</span>
+                    )}
+                  </div>
+                ))}
+                {missionDots && <span className="omni-dots">{missionDots}</span>}
+              </div>
+              <div className="omni-modal-actions">
+                <button
+                  type="button"
+                  className={`omni-modal-btn ${missionButtonSelected === 0 ? 'is-selected' : ''}`}
+                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') setMissionButtonSelected(0) }}
+                  onClick={handleAcceptMission}
+                >
+                  ACEITAR
+                </button>
+                <button
+                  type="button"
+                  className={`omni-modal-btn ${missionButtonSelected === 1 ? 'is-selected' : ''}`}
+                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') setMissionButtonSelected(1) }}
+                  onClick={handleRefuseMission}
+                >
+                  RECUSAR
+                </button>
+              </div>
+            </div>
+            {isCommandLineMode && <div className="omni-modal-hint">Pressione ESC para cancelar</div>}
+          </div>
+        )}
+
+        {folderDenied && (
+          <div className="omni-modal-layer" role="dialog" aria-modal="true" onClick={() => setFolderDenied(null)}>
+            <div className="omni-modal-band" aria-hidden />
+            <div className="omni-modal omni-modal-small">
+              <div className="omni-modal-title">ACESSO NEGADO</div>
+              <div className="omni-modal-case">C:\{folderDenied}\ · PASTA CRIPTOGRAFADA</div>
+            </div>
+            <div className="omni-modal-hint">{isCommandLineMode ? 'Pressione ESC para fechar' : 'Toque para fechar'}</div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
 
   return (
     <div 

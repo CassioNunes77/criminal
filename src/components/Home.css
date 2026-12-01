@@ -908,3 +908,539 @@
     width: 100%;
   }
 }
+
+/* =====================================================================
+   TELA INICIAL · visual "Omni" (inspirado no OS DOS do SUPERHOT)
+   Preto puro, uma moldura fina ciano, lista >FOLDER< / --FILE->,
+   seleção em barra vermelha com faixa de scanline vazando pela tela.
+   Escopo: apenas .home-omni (screen === 'home').
+   ===================================================================== */
+.home-omni {
+  --omni-fg: #dff7ff;
+  --omni-soft: #a9dcee;
+  --omni-dim: rgba(169, 220, 238, 0.55);
+  --omni-line: rgba(186, 236, 252, 0.78);
+  --omni-red: #ff2b55;
+  --omni-glow:
+    0 0 1px rgba(225, 250, 255, 0.9),
+    0 0 6px rgba(110, 210, 255, 0.5),
+    0 0 16px rgba(60, 170, 255, 0.22);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  padding:
+    max(26px, calc(env(safe-area-inset-top, 0px) + 16px))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(14px, calc(env(safe-area-inset-bottom, 0px) + 8px))
+    max(14px, env(safe-area-inset-left, 0px));
+  background: #000;
+  color: var(--omni-fg);
+  text-shadow: var(--omni-glow);
+  font-size: 17px;
+  line-height: 1;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.home-omni button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  text-shadow: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.home-omni button:focus { outline: none; }
+.home-omni button:focus-visible { outline: 1px dotted var(--omni-soft); outline-offset: 2px; }
+
+/* Scanlines suaves + vinheta (sem glitch) */
+.home-omni::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 80;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.2) 2px,
+      rgba(0, 0, 0, 0.2) 3px
+    ),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+/* Faixa de varredura lenta, bem discreta */
+.omni-roll {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  pointer-events: none;
+  z-index: 79;
+  background: linear-gradient(
+    180deg,
+    rgba(150, 220, 255, 0) 0%,
+    rgba(150, 220, 255, 0.035) 50%,
+    rgba(150, 220, 255, 0) 100%
+  );
+  animation: omniRoll 9s linear infinite;
+}
+
+@keyframes omniRoll {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(460%); }
+}
+
+/* Moldura única */
+.omni-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--omni-line);
+  box-shadow:
+    0 0 6px rgba(120, 210, 255, 0.35),
+    inset 0 0 6px rgba(120, 210, 255, 0.15);
+}
+
+.omni-clock {
+  position: absolute;
+  top: -0.62em;
+  right: 16px;
+  padding: 0 6px;
+  background: #000;
+  font-size: 15px;
+  line-height: 1.2;
+  z-index: 3;
+}
+
+.omni-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Lista estilo diretório */
+.omni-list {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding-top: 16px;
+}
+
+.omni-row {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+}
+
+.omni-name,
+.omni-tag {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+  padding: 4px 12px;
+  line-height: 1.15;
+  min-height: calc(1.15em + 8px);
+}
+
+.omni-name {
+  overflow: hidden;
+  margin-left: 6px;
+}
+
+.omni-tag {
+  width: 10.5ch;
+  box-sizing: content-box;
+  padding: 4px 10px 4px 8px;
+  border-left: 1.5px solid var(--omni-line);
+  color: var(--omni-soft);
+}
+
+.omni-row-sep .omni-name {
+  color: var(--omni-dim);
+  letter-spacing: -0.02em;
+  overflow: hidden;
+}
+
+.omni-row-folder .omni-name { color: var(--omni-fg); }
+
+.omni-row-fill { display: none !important; }
+
+/* Seleção: barra vermelha sólida + faixa de scanline vermelha atravessando a tela */
+.omni-row.is-selected .omni-name {
+  background: var(--omni-red);
+  color: #fff4f6;
+  text-shadow: 0 0 4px rgba(255, 120, 145, 0.9);
+  box-shadow: 0 0 10px rgba(255, 43, 85, 0.65);
+}
+
+.omni-row.is-selected .omni-tag { color: #ffd3dc; }
+
+.omni-row.is-selected::before {
+  content: '';
+  position: absolute;
+  left: -100vw;
+  right: -100vw;
+  top: 50%;
+  height: 3.4em;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 0;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 40, 80, 0) 0px,
+      rgba(255, 40, 80, 0) 3px,
+      rgba(255, 40, 80, 0.3) 3px,
+      rgba(255, 40, 80, 0.3) 5px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 30, 70, 0) 0%,
+      rgba(255, 30, 70, 0.16) 22%,
+      rgba(255, 30, 70, 0.3) 50%,
+      rgba(255, 30, 70, 0.16) 78%,
+      rgba(255, 30, 70, 0) 100%
+    );
+  filter: blur(0.5px);
+  animation: omniBandPulse 3.6s ease-in-out infinite;
+}
+
+@keyframes omniBandPulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+/* Painel de detalhe (app: ...) + título */
+.omni-pane {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 14px 10px 18px;
+}
+
+.omni-pane-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--omni-soft);
+  white-space: nowrap;
+}
+
+.omni-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px 0;
+}
+
+.omni-hero-1 {
+  font-size: 20px;
+  letter-spacing: 0.6em;
+  margin-right: -0.6em;
+  margin-bottom: 10px;
+  color: var(--omni-soft);
+}
+
+.omni-hero-2 {
+  font-size: clamp(40px, 13vw, 72px);
+  letter-spacing: 0.06em;
+  margin-right: -0.06em;
+  line-height: 1;
+  margin-bottom: 18px;
+  color: #f2fcff;
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, 0.9),
+    0 0 10px rgba(110, 210, 255, 0.65),
+    0 0 28px rgba(60, 160, 255, 0.3);
+}
+
+.omni-hero-sub {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  color: var(--omni-dim);
+  text-shadow: 0 0 4px rgba(110, 210, 255, 0.3);
+}
+
+/* Leitura ARQUIVO / INFO / PRIVACY */
+.omni-reader {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px 8px 18px;
+}
+
+.omni-reader-text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 16px;
+  padding-right: 4px;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.omni-reader-line.is-blank,
+.omni-modal-text .is-blank { min-height: 0.8em; }
+
+.omni-reader-line + .omni-reader-line { margin-top: 2px; }
+
+.omni-cursor { margin-left: 2px; color: var(--omni-fg); }
+.omni-dots { color: var(--omni-soft); }
+
+/* Prompt C:\ */
+.omni-prompt {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-top: 1.5px solid var(--omni-line);
+  font-size: 16px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.omni-boot { display: inline-flex; align-items: center; }
+
+.omni-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: inherit;
+  font: inherit;
+  text-shadow: inherit;
+  text-transform: uppercase;
+  caret-color: transparent;
+  padding: 0;
+}
+
+.home-omni .omni-back {
+  padding: 3px 10px;
+  background: var(--omni-red);
+  color: #fff4f6;
+  text-shadow: 0 0 4px rgba(255, 120, 145, 0.9);
+  box-shadow: 0 0 10px rgba(255, 43, 85, 0.6);
+}
+
+.omni-version {
+  align-self: flex-end;
+  margin-top: 8px;
+  padding-right: 6px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--omni-soft);
+}
+
+/* Modais centrais com borda vermelha */
+.omni-modal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: max(28px, env(safe-area-inset-top, 0px)) 16px max(28px, env(safe-area-inset-bottom, 0px));
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.omni-modal-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 150px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 40, 80, 0) 0px,
+      rgba(255, 40, 80, 0) 4px,
+      rgba(255, 40, 80, 0.22) 4px,
+      rgba(255, 40, 80, 0.22) 6px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 30, 70, 0) 0%,
+      rgba(255, 30, 70, 0.14) 30%,
+      rgba(255, 30, 70, 0.22) 50%,
+      rgba(255, 30, 70, 0.14) 70%,
+      rgba(255, 30, 70, 0) 100%
+    );
+  animation: omniBandPulse 3.6s ease-in-out infinite;
+}
+
+.omni-modal {
+  position: relative;
+  width: min(100%, 580px);
+  max-height: min(76dvh, 680px);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 14px;
+  background: rgba(0, 0, 0, 0.94);
+  border: 1.5px solid var(--omni-red);
+  box-shadow:
+    0 0 12px rgba(255, 43, 85, 0.5),
+    inset 0 0 10px rgba(255, 43, 85, 0.18);
+}
+
+.omni-modal-small {
+  width: min(100%, 360px);
+  padding: 22px 16px;
+}
+
+.omni-modal-title {
+  text-align: center;
+  font-size: 17px;
+  letter-spacing: 0.24em;
+  margin-right: -0.24em;
+  color: var(--omni-red);
+  text-shadow: 0 0 6px rgba(255, 43, 85, 0.85);
+  margin-bottom: 8px;
+}
+
+.omni-modal-case {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #ff9db0;
+  text-shadow: 0 0 4px rgba(255, 43, 85, 0.5);
+}
+
+.omni-modal-text {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 14px;
+  padding-right: 4px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.omni-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 43, 85, 0.5);
+}
+
+.home-omni .omni-modal-btn {
+  padding: 6px 14px;
+  color: var(--omni-fg);
+}
+
+.home-omni .omni-modal-btn.is-selected {
+  background: var(--omni-red);
+  color: #fff4f6;
+  text-shadow: 0 0 4px rgba(255, 120, 145, 0.9);
+  box-shadow: 0 0 10px rgba(255, 43, 85, 0.6);
+}
+
+.omni-modal-hint {
+  position: relative;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--omni-red);
+  text-shadow: 0 0 5px rgba(255, 43, 85, 0.8);
+}
+
+/* ===== Layout largo (desktop / celular deitado): 3 colunas como no Omni ===== */
+.home-omni.omni-wide .omni-body { flex-direction: row; }
+
+.home-omni.omni-wide .omni-list {
+  width: clamp(280px, 34%, 380px);
+  flex-shrink: 0;
+  padding-top: 18px;
+}
+
+.home-omni.omni-wide .omni-row-fill {
+  display: grid !important;
+  flex: 1;
+}
+
+.home-omni.omni-wide .omni-row-fill .omni-tag { min-height: 0; }
+
+.home-omni.omni-wide .omni-tag { border-right: 1.5px solid var(--omni-line); }
+
+.home-omni.omni-wide .omni-pane { padding: 18px 18px 12px 18px; }
+
+.home-omni.omni-wide .omni-pane-head { font-size: 14px; }
+
+@media (min-width: 768px) {
+  .home-omni {
+    padding: 34px max(28px, calc((100vw - 1100px) / 2)) 18px;
+    font-size: 17px;
+  }
+
+  .home-omni .omni-hero-2 { font-size: clamp(48px, 6vw, 76px); }
+  .home-omni .omni-hero-sub { font-size: 11px; }
+  .home-omni .omni-reader-text,
+  .home-omni .omni-modal-text { font-size: 15px; }
+}
+
+/* Celular deitado: altura curta */
+@media (max-height: 520px) {
+  .home-omni {
+    padding-top: max(16px, env(safe-area-inset-top, 0px));
+    font-size: 14px;
+  }
+  .home-omni .omni-name,
+  .home-omni .omni-tag { padding-top: 2px; padding-bottom: 2px; min-height: calc(1.15em + 4px); }
+  .home-omni .omni-list { padding-top: 10px; }
+  .home-omni .omni-hero-2 { font-size: 40px; margin-bottom: 10px; }
+  .home-omni .omni-hero-1 { font-size: 16px; margin-bottom: 6px; }
+  .home-omni .omni-prompt { min-height: 36px; padding: 6px 12px; }
+  .home-omni .omni-version { margin-top: 4px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omni-roll { display: none; }
+  .omni-row.is-selected::before,
+  .omni-modal-band { animation: none; }
+}

@@ -183,7 +183,7 @@ function App() {
   }
 
   return (
-    <div className="app app-crt-dos app-superhot-mode">
+    <div className={`app app-crt-dos app-superhot-mode ${screen === 'home' ? 'app-omni-home' : ''}`}>
       <div className="crt-viewport">
         <Home
           screen={screen}

@@ -324,3 +324,40 @@
     opacity: 0.8;
   }
 }
+
+/* ===== Tela inicial "Omni": desliga o CRT verde/curvo só na home ===== */
+.app.app-superhot-mode.app-omni-home {
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: none;
+}
+
+.app.app-superhot-mode.app-omni-home::before,
+.app.app-superhot-mode.app-omni-home.app-crt-dos::after {
+  display: none;
+}
+
+.app-superhot-mode.app-omni-home .crt-viewport {
+  min-height: 0;
+  border-radius: 0;
+  transform: none;
+  box-shadow: none;
+  animation: none;
+  overflow: hidden;
+}
+
+.app-superhot-mode.app-omni-home .crt-viewport::before,
+.app-superhot-mode.app-omni-home .crt-viewport::after {
+  display: none;
+}
+
+.app-superhot-mode.app-omni-home .crt-viewport > * {
+  animation: none;
+  transform: none;
+}
+
+.app-superhot-mode.app-omni-home .crt-viewport .home-omni {
+  text-shadow: var(--omni-glow);
+}

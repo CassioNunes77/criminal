@@ -1,4 +1,5 @@
 // Typewriter sound generator for DOS terminal era
+import { getAudioContext, getOutput, isSoundEnabled } from './sfx'
 export function createTypewriterSound() {
   const audioContext = new (window.AudioContext || window.webkitAudioContext)()
   
@@ -36,7 +37,9 @@ export class TypewriterSound {
 
   init() {
     try {
-      this.audioContext = new (window.AudioContext || window.webkitAudioContext)()
+      // Contexto compartilhado com os efeitos (sfx.js): iOS/Capacitor limita contextos
+      this.audioContext = getAudioContext()
+      if (!this.audioContext) this.isEnabled = false
     } catch (e) {
       console.warn('Web Audio API not supported:', e)
       this.isEnabled = false
@@ -44,7 +47,8 @@ export class TypewriterSound {
   }
 
   play() {
-    if (!this.isEnabled || !this.audioContext) return
+    if (!this.isEnabled || !this.audioContext || !isSoundEnabled()) return
+    if (this.audioContext.state !== 'running') return
     
     const now = Date.now()
     if (now - this.lastPlayTime < this.minInterval) return
@@ -57,7 +61,7 @@ export class TypewriterSound {
       const gainNode = this.audioContext.createGain()
       
       oscillator.connect(gainNode)
-      gainNode.connect(this.audioContext.destination)
+      gainNode.connect(getOutput() || this.audioContext.destination)
       
       // Natural typing frequency - mid-range, pleasant
       const baseFreq = 600 + Math.random() * 100 // 600-700 Hz - natural typing range
@@ -87,14 +91,15 @@ export class TypewriterSound {
   }
 
   playGlitch() {
-    if (!this.isEnabled || !this.audioContext) return
+    if (!this.isEnabled || !this.audioContext || !isSoundEnabled()) return
+    if (this.audioContext.state !== 'running') return
 
     try {
       const oscillator = this.audioContext.createOscillator()
       const gainNode = this.audioContext.createGain()
 
       oscillator.connect(gainNode)
-      gainNode.connect(this.audioContext.destination)
+      gainNode.connect(getOutput() || this.audioContext.destination)
 
       oscillator.type = 'sawtooth'
       oscillator.frequency.setValueAtTime(120, this.audioContext.currentTime)

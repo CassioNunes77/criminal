@@ -928,3 +928,28 @@
   .omni-row.is-selected::before,
   .omni-modal-band { animation: none; }
 }
+
+/* SETTINGS (som) */
+.omni-settings-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  gap: 2px;
+}
+
+.home-omni .omni-settings-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 12px;
+  color: var(--omni-fg);
+}
+
+.home-omni .omni-settings-row.is-dim { color: var(--omni-dim); }
+
+.home-omni .omni-settings-row.is-selected {
+  background: var(--omni-red);
+  color: #fff4f6;
+  text-shadow: 0 0 4px rgba(255, 120, 145, 0.9);
+  box-shadow: 0 0 10px rgba(255, 43, 85, 0.6);
+}

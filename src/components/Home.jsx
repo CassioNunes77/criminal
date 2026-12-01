@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import './Home.css'
 import { TypewriterSound } from '../utils/typewriterSound'
+import { isSoundEnabled, isHumEnabled, toggleSound, toggleHum, onSoundSettingsChange } from '../utils/sfx'
 import Investigation from './Investigation'
 import Result from './Result'
 import Dossier from './Dossier'
@@ -45,6 +46,16 @@ function Home({
   const [folderDenied, setFolderDenied] = useState(null)
   /** Menu lateral (resultado/dossiê/stats): sem item pré-selecionado */
   const [sideMenuSel, setSideMenuSel] = useState(-1)
+  /** SETTINGS: som e ruído CRT */
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsSel, setSettingsSel] = useState(0) // 0 = som, 1 = ruído CRT, 2 = fechar
+  const [soundPrefs, setSoundPrefs] = useState(() => ({ sound: isSoundEnabled(), hum: isHumEnabled() }))
+  useEffect(() => onSoundSettingsChange(setSoundPrefs), [])
+  const runSettingsItem = useCallback((i) => {
+    if (i === 0) toggleSound()
+    else if (i === 1) toggleHum()
+    else setSettingsOpen(false)
+  }, [])
   useEffect(() => { setSideMenuSel(-1) }, [screen])
   /** Por crime.id: após sair da investigação uma vez, não repetir typewriter do título ao voltar */
   const [investigationTitleIntroSeen, setInvestigationTitleIntroSeen] = useState({})
@@ -268,6 +279,21 @@ function Home({
     const handleKeyDown = (e) => {
       const homeActions = ['start', 'about', 'info', 'privacy', ...(onShowStats ? ['stats'] : [])]
 
+      // Modal SETTINGS: setas navegam, Enter alterna, ESC fecha
+      if (settingsOpen) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          setSettingsSel(prev => (e.key === 'ArrowDown' ? prev + 1 : prev + 2) % 3)
+        } else if (e.key === 'Enter') {
+          e.preventDefault()
+          runSettingsItem(settingsSel)
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          setSettingsOpen(false)
+        }
+        return
+      }
+
       // Modal de pasta bloqueada: Enter/ESC fecham
       if (folderDenied) {
         if (e.key === 'Enter' || e.key === 'Escape') {
@@ -370,6 +396,11 @@ function Home({
             setShowAbout(false)
             setShowInfo(false)
             if (window?.history?.replaceState) window.history.replaceState(null, '', '/privacy')
+          } else if (cmd === 'SOM' || cmd === 'SOUND' || cmd === 'MUTE') {
+            toggleSound()
+          } else if (cmd === 'SETTINGS' || cmd === 'CONFIG') {
+            setSettingsSel(0)
+            setSettingsOpen(true)
           } else if (cmd === '#*NEXO77') {
             x7ActiveRef.current = true
           } else if (onShowStats && cmdLower === (typeof atob !== 'undefined' ? atob('c3RhdHM3Nw==') : 'stats77')) {
@@ -402,7 +433,7 @@ function Home({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [showAbout, showInfo, showPrivacy, folderDenied, screen, aboutComplete, infoComplete, showMissionPreview, missionComplete, missionButtonSelected, selectedButton, completeMissionAnimation, finalizeMissionAccept, handleRefuseMission, onShowStats, isCommandLineMode, isMobileLandscape, commandInput])
+  }, [settingsOpen, settingsSel, runSettingsItem, showAbout, showInfo, showPrivacy, folderDenied, screen, aboutComplete, infoComplete, showMissionPreview, missionComplete, missionButtonSelected, selectedButton, completeMissionAnimation, finalizeMissionAccept, handleRefuseMission, onShowStats, isCommandLineMode, isMobileLandscape, commandInput])
 
   useEffect(() => {
     // Initialize typewriter sound
@@ -819,6 +850,8 @@ function Home({
     else if (cmd === 'ARQUIVO' || cmd === 'ARQUIVO.TXT') handleFileAction('about')
     else if (cmd === 'INFO' || cmd === 'INFO.TXT') handleFileAction('info')
     else if (cmd === 'PRIVACY' || cmd === 'PRIVACY.TXT') handleFileAction('privacy')
+    else if (cmd === 'SOM' || cmd === 'SOUND' || cmd === 'MUTE') toggleSound()
+    else if (cmd === 'SETTINGS' || cmd === 'CONFIG') { setSettingsSel(0); setSettingsOpen(true) }
     else if (cmd === '#*NEXO77') x7ActiveRef.current = true
     else if (onShowStats && (cmd === 'STATS' || cmdLower === (typeof atob !== 'undefined' ? atob('c3RhdHM3Nw==') : 'stats77'))) onShowStats()
     prevCommandRef.current = ''
@@ -899,7 +932,10 @@ function Home({
                       type="button"
                       role="menuitem"
                       className="omni-row omni-row-folder"
-                      onClick={() => setFolderDenied(folder)}
+                      onClick={() => {
+                        if (folder === 'SETTINGS') { setSettingsSel(0); setSettingsOpen(true) }
+                        else setFolderDenied(folder)
+                      }}
                     >
                       <span className="omni-name">{folder}</span>
                       <span className="omni-tag">&gt;FOLDER&lt;</span>
@@ -1018,13 +1054,48 @@ function Home({
         )}
 
         {folderDenied && (
-          <div className="omni-modal-layer" role="dialog" aria-modal="true" onClick={() => setFolderDenied(null)}>
+          <div className="omni-modal-layer omni-modal-denied" role="dialog" aria-modal="true" onClick={() => setFolderDenied(null)}>
             <div className="omni-modal-band" aria-hidden />
             <div className="omni-modal omni-modal-small">
               <div className="omni-modal-title">ACESSO NEGADO</div>
               <div className="omni-modal-case">C:\{folderDenied}\ · PASTA CRIPTOGRAFADA</div>
             </div>
             <div className="omni-modal-hint">{isCommandLineMode ? 'Pressione ESC para fechar' : 'Toque para fechar'}</div>
+          </div>
+        )}
+
+        {settingsOpen && (
+          <div
+            className="omni-modal-layer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Configurações"
+            onClick={(e) => { if (e.target === e.currentTarget) setSettingsOpen(false) }}
+          >
+            <div className="omni-modal-band" aria-hidden />
+            <div className="omni-modal omni-modal-small omni-settings">
+              <div className="omni-modal-title">SETTINGS</div>
+              <div className="omni-modal-case">C:\SETTINGS\</div>
+              <div className="omni-settings-list">
+                {[
+                  { label: 'SOM', value: soundPrefs.sound ? 'ON' : 'OFF' },
+                  { label: 'RUÍDO CRT', value: soundPrefs.hum ? 'ON' : 'OFF', disabled: !soundPrefs.sound },
+                  { label: 'FECHAR', value: '' },
+                ].map((item, i) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className={`omni-settings-row ${settingsSel === i ? 'is-selected' : ''} ${item.disabled ? 'is-dim' : ''}`}
+                    onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSettingsSel(i) }}
+                    onClick={() => { setSettingsSel(i); runSettingsItem(i) }}
+                  >
+                    <span>{item.label}</span>
+                    <span>{item.value && `[${item.value}]`}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="omni-modal-hint">{isCommandLineMode ? 'Pressione ESC para fechar' : 'Toque fora para fechar'}</div>
           </div>
         )}
       </div>

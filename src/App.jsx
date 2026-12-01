@@ -4,6 +4,7 @@ import LoadingScreen from './components/LoadingScreen'
 import { getDailyCrimeFromFirebase, normalizeCrime } from './utils/crimeService'
 import { getDailyCrime } from './utils/dailySeed'
 import { recordPlay } from './utils/gameStatsService'
+import { installAudioUnlock, installUiSounds } from './utils/sfx'
 import './App.css'
 import './omni-theme.css'
 
@@ -87,6 +88,13 @@ function App() {
 
   useEffect(() => {
     load()
+  }, [])
+
+  // Efeitos sonoros: ativa o áudio após a 1ª interação e liga sons da interface
+  useEffect(() => {
+    const offUnlock = installAudioUnlock()
+    const offUi = installUiSounds()
+    return () => { offUnlock(); offUi() }
   }, [])
 
   const viewWitness = (witnessIndex) => {

@@ -17,22 +17,12 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{
-          color: '#00FF66',
-          fontFamily: 'IBM Plex Mono, monospace',
-          padding: '20px',
-          background: '#000',
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}>
-          <div style={{ fontSize: '18px', marginBottom: '20px' }}>
-            ERRO NO TERMINAL
-          </div>
-          <div style={{ fontSize: '14px', color: '#00CC55' }}>
-            {this.state.error?.message || 'Erro desconhecido'}
+        <div className="omni-error-screen">
+          <div className="omni-error-box">
+            <div className="omni-error-title">ERRO NO TERMINAL</div>
+            <div className="omni-error-msg">
+              {this.state.error?.message || 'Erro desconhecido'}
+            </div>
           </div>
         </div>
       )

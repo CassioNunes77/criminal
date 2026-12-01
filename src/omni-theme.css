@@ -1,0 +1,657 @@
+/* =====================================================================
+   NEXO · tema "Omni" para TODAS as telas (inspirado no OS DOS do SUPERHOT)
+   Carregado por último: sobrepõe o visual DOS verde antigo.
+   - preto puro, uma moldura fina ciano, sem bordas desnecessárias
+   - VGA branco-ciano com brilho suave
+   - seleção = barra vermelha sólida + faixa de scanline vermelha
+   ===================================================================== */
+
+/* ---------- Casca das telas (investigação, resultado, dossiê, stats) ---------- */
+.home.home-dos.home-omni-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding:
+    max(26px, calc(env(safe-area-inset-top, 0px) + 16px))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(14px, calc(env(safe-area-inset-bottom, 0px) + 8px))
+    max(14px, env(safe-area-inset-left, 0px));
+  border-radius: 0;
+  box-shadow: none;
+  overflow-x: hidden;
+  overflow-y: visible;
+  background: #000;
+  color: var(--omni-fg);
+  text-shadow: var(--omni-glow);
+  font-size: 15px;
+}
+
+.home-omni-shell .omni-frame {
+  flex: 1;
+  min-height: 0;
+}
+
+.home-omni-shell .dos-main {
+  flex: 1;
+  display: flex;
+  gap: 0;
+  margin: 0;
+  min-height: 0;
+}
+
+.home-omni-shell .dos-bottom-bar {
+  border-top: 1.5px solid var(--omni-line);
+  padding: 10px 14px;
+  min-height: 46px;
+  font-size: 16px;
+}
+
+.home-omni-shell .dos-prompt { gap: 8px; color: var(--omni-fg); }
+
+.home-omni-shell .dos-prompt-back,
+.home-omni-shell .dos-prompt .dos-mission-btn {
+  padding: 3px 10px;
+  font-size: 16px;
+}
+
+/* ---------- Painéis: sem caixas, só um divisor ---------- */
+.home-omni-shell .dos-panel,
+.investigation-dos .dos-panel {
+  border: 0 !important;
+  background: transparent;
+  box-shadow: none !important;
+  padding: 16px 14px 12px 18px;
+}
+
+.home-omni-shell .dos-panel-left {
+  max-width: none;
+}
+
+@media (max-width: 768px) {
+  .home-omni-shell .dos-main,
+  .home-omni-shell .investigation-full-dos-main-row {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .home-omni-shell .dos-panel-left {
+    border-top: 1.5px solid var(--omni-line) !important;
+    padding: 12px 0 12px;
+  }
+
+  .home-omni-shell .investigation-full-dos-main-row > .dos-panel-left {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .home-omni-shell .investigation-full-dos-main-row > .dos-panel-right {
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .home-omni-shell .investigation-full-dos-main-row .investigation-content,
+  .home-omni-shell .investigation-dos .investigation-content {
+    max-height: none !important;
+    overflow: visible;
+  }
+}
+
+@media (min-width: 769px) {
+  .home-omni-shell .dos-main,
+  .home-omni-shell .investigation-full-dos-main-row {
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .home-omni-shell .dos-panel-left {
+    flex: 0 0 clamp(280px, 32%, 360px);
+    max-width: none;
+    border-right: 1.5px solid var(--omni-line) !important;
+    padding: 18px 0 12px;
+  }
+
+  .home-omni-shell .investigation-full-dos-main-row > .dos-panel-left {
+    max-width: none;
+    max-height: none;
+  }
+
+  .home-omni-shell .dos-panel-right {
+    padding: 18px 18px 12px 22px;
+  }
+}
+
+/* ---------- Listas de arquivos / pastas ---------- */
+.home-omni-shell .dos-file-list,
+.home-omni-shell .dos-folder-list {
+  gap: 0;
+}
+
+.home-omni-shell .dos-file-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 4px 12px 4px 18px;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--omni-fg);
+  text-shadow: var(--omni-glow);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-omni-shell .dos-file-item:focus { outline: none; }
+
+/* coluna de tag estilo Omni nos menus laterais */
+.home-omni-shell .dos-panel-left .dos-file-item::after {
+  content: '--FILE->';
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--omni-soft);
+  position: relative;
+  z-index: 1;
+}
+
+.home-omni-shell .dos-file-item:hover {
+  color: var(--omni-bright);
+}
+
+.home-omni-shell .dos-file-item.dos-file-selected,
+.home-omni-shell .dos-file-item.dos-file-selected:hover {
+  background: var(--omni-red);
+  color: #fff4f6;
+  text-shadow: var(--omni-red-glow);
+  box-shadow: 0 0 10px rgba(255, 43, 85, 0.6);
+}
+
+.home-omni-shell .dos-panel-left .dos-file-item.dos-file-selected::after {
+  color: #ffd3dc;
+}
+
+.home-omni-shell .dos-file-item.dos-file-selected .cursor-blink {
+  color: #fff4f6 !important;
+}
+
+/* faixa vermelha atravessando a tela na linha selecionada */
+.home-omni-shell .dos-file-item.dos-file-selected::before,
+.home-omni-shell .option-button.selected::before,
+.home-omni-shell .terminal-button.highlight::before {
+  content: '';
+  position: absolute;
+  left: -100vw;
+  right: -100vw;
+  top: 50%;
+  height: 3.2em;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 40, 80, 0) 0px,
+      rgba(255, 40, 80, 0) 3px,
+      rgba(255, 40, 80, 0.26) 3px,
+      rgba(255, 40, 80, 0.26) 5px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 30, 70, 0) 0%,
+      rgba(255, 30, 70, 0.14) 22%,
+      rgba(255, 30, 70, 0.26) 50%,
+      rgba(255, 30, 70, 0.14) 78%,
+      rgba(255, 30, 70, 0) 100%
+    );
+  animation: omniBandPulse 3.6s ease-in-out infinite;
+}
+
+.home-omni-shell .dos-file-list,
+.home-omni-shell .form-options,
+.home-omni-shell .accusation-actions-dos {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+}
+
+.home-omni-shell .dos-file-item.dos-file-clue-disabled,
+.home-omni-shell .dos-file-item:disabled {
+  opacity: 1;
+  color: var(--text-disabled);
+  text-shadow: none;
+}
+
+.home-omni-shell .dos-folder-sep {
+  height: 0;
+  margin: 8px 18px;
+  background: none;
+  border-top: 1px dashed var(--omni-line-soft);
+  opacity: 1;
+}
+
+.home-omni-shell .dos-menu-sep-line {
+  margin: 8px 18px;
+  border-top: 1px dashed var(--omni-line-soft);
+}
+
+.home-omni-shell .dos-folder-item {
+  padding: 4px 12px 4px 18px;
+  font-size: 14px;
+  color: var(--omni-soft);
+  text-shadow: var(--omni-glow);
+}
+
+/* ---------- Conteúdo (painel direito) ---------- */
+.home-omni-shell .dos-mission-title,
+.home-omni-shell .investigation-dos .dos-mission-title,
+.home-omni-shell .case-view-content .dos-mission-title {
+  color: var(--omni-bright);
+  font-size: 17px;
+  font-weight: normal;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, 0.85),
+    0 0 10px rgba(110, 210, 255, 0.55);
+}
+
+.home-omni-shell .dos-mission-case,
+.home-omni-shell .case-view-content .dos-mission-case {
+  color: var(--omni-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.home-omni-shell .dos-mission-description,
+.home-omni-shell .case-view-content .dos-mission-description {
+  color: var(--omni-fg);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.home-omni-shell .investigation-content,
+.home-omni-shell .dos-mission-content {
+  padding: 0;
+}
+
+/* registros (suspeitos / testemunhas) */
+.home-omni-shell .suspect-dos-record,
+.home-omni-shell .suspects-view-dos .suspect-dos-record {
+  border: 0 !important;
+  padding: 0 0 14px;
+  margin: 0 0 14px;
+  border-bottom: 1px dashed var(--omni-line-soft) !important;
+}
+
+.home-omni-shell .suspect-dos-record:last-child {
+  border-bottom: 0 !important;
+}
+
+.home-omni-shell .suspect-dos-name {
+  color: var(--omni-bright);
+}
+
+.home-omni-shell .suspect-dos-cargo,
+.home-omni-shell .suspect-dos-line {
+  color: var(--omni-fg);
+}
+
+.home-omni-shell .witness-register-depoimento {
+  display: inline-flex !important;
+  width: auto !important;
+  padding: 3px 12px !important;
+  border: 1.5px solid var(--omni-line) !important;
+}
+
+.home-omni-shell .witness-register-depoimento:hover {
+  background: var(--omni-red);
+  border-color: var(--omni-red) !important;
+  color: #fff4f6;
+  text-shadow: var(--omni-red-glow);
+}
+
+.home-omni-shell .section-title,
+.home-omni-shell .form-label,
+.home-omni-shell .case-closed-section-title,
+.home-omni-shell .case-closed-box-title {
+  color: var(--omni-soft) !important;
+  border: 0 !important;
+  letter-spacing: 0.08em;
+}
+
+.home-omni-shell .clue-item,
+.home-omni-shell .witness-item,
+.home-omni-shell .suspect-record,
+.home-omni-shell .accusation-item {
+  border: 0 !important;
+  background: none !important;
+}
+
+.home-omni-shell .witness-header,
+.home-omni-shell .suspect-record {
+  border-bottom: 1px dashed var(--omni-line-soft) !important;
+}
+
+.home-omni-shell .status-line,
+.home-omni-shell .hypothesis-item,
+.home-omni-shell .hypothesis-line {
+  color: var(--omni-soft);
+  border: 0 !important;
+}
+
+.home-omni-shell .hypothesis-item {
+  padding: 3px 12px 3px 18px;
+}
+
+.home-omni-shell .investigation-embedded-precision {
+  border-top: 0;
+  padding: 10px 18px 4px;
+}
+
+/* feedback: sucesso ciano, erro vermelho, alerta âmbar */
+.home-omni-shell .feedback,
+.home-omni-shell .accusation-feedback,
+.home-omni-shell .case-closed-feedback {
+  background: none !important;
+  border-radius: 0 !important;
+  padding: 8px 12px;
+}
+
+.home-omni-shell .feedback.success,
+.home-omni-shell .accusation-feedback.success,
+.home-omni-shell .case-closed-feedback.success {
+  color: var(--omni-bright) !important;
+  border: 1.5px solid var(--omni-line) !important;
+}
+
+.home-omni-shell .feedback.error,
+.home-omni-shell .accusation-feedback.error,
+.home-omni-shell .case-closed-feedback.error {
+  color: var(--omni-red-soft) !important;
+  border: 1.5px solid var(--omni-red) !important;
+  box-shadow: 0 0 10px rgba(255, 43, 85, 0.45);
+  text-shadow: 0 0 5px rgba(255, 43, 85, 0.7);
+}
+
+.home-omni-shell .feedback.warning,
+.home-omni-shell .accusation-feedback.warning {
+  color: #ffd27a !important;
+  border: 1.5px solid rgba(255, 200, 0, 0.7) !important;
+}
+
+/* ---------- Acusação: diálogo de borda vermelha ---------- */
+.home-omni-shell .accusation-form-dos {
+  border: 1.5px solid var(--omni-red);
+  box-shadow: 0 0 12px rgba(255, 43, 85, 0.45), inset 0 0 10px rgba(255, 43, 85, 0.16);
+  padding: 14px 12px;
+  background: rgba(0, 0, 0, 0.9);
+  max-height: none;
+  overflow: visible;
+}
+
+.home-omni-shell .accusation-title {
+  color: var(--omni-red) !important;
+  text-align: center !important;
+  font-weight: normal;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-shadow: 0 0 6px rgba(255, 43, 85, 0.85);
+  margin-bottom: 8px;
+}
+
+.home-omni-shell .option-button,
+.home-omni-shell .form-options .option-button {
+  position: relative;
+  font-size: 13px;
+  padding: 4px 10px;
+  color: var(--omni-fg);
+  text-shadow: var(--omni-glow);
+  background: none;
+  border: 0;
+}
+
+.home-omni-shell .option-button.accusation-picked {
+  font-weight: normal;
+  color: var(--omni-bright);
+  background: rgba(186, 236, 252, 0.14);
+  box-shadow: inset 3px 0 0 var(--omni-fg);
+}
+
+.home-omni-shell .option-button.selected,
+.home-omni-shell .option-button.selected:hover {
+  background: var(--omni-red);
+  color: #fff4f6;
+  text-shadow: var(--omni-red-glow);
+  box-shadow: 0 0 10px rgba(255, 43, 85, 0.6);
+}
+
+.home-omni-shell .accusation-actions-dos {
+  border-top: 1px dashed rgba(255, 43, 85, 0.5) !important;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ---------- Botões genéricos ---------- */
+.home-omni-shell .terminal-button,
+.home-omni-shell .investigation-dos .terminal-button,
+.home-omni-shell .dos-mission-btn,
+.home-omni-shell .dossier-back-btn,
+.home-omni-shell .stats-back {
+  position: relative;
+  background: none;
+  border: 0 !important;
+  border-radius: 0;
+  color: var(--omni-fg);
+  text-shadow: var(--omni-glow);
+  font-family: 'PxPlus IBM VGA8', monospace;
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-omni-shell .accusation-actions-dos .terminal-button {
+  width: auto;
+  font-size: 13px;
+  padding: 6px 14px;
+}
+
+.home-omni-shell .terminal-button:hover,
+.home-omni-shell .terminal-button.highlight,
+.home-omni-shell .dos-mission-btn:hover,
+.home-omni-shell .dos-mission-btn.dos-file-selected,
+.home-omni-shell .dossier-back-btn:hover,
+.home-omni-shell .stats-back:hover {
+  background: var(--omni-red);
+  color: #fff4f6 !important;
+  text-shadow: var(--omni-red-glow);
+  box-shadow: 0 0 10px rgba(255, 43, 85, 0.6);
+}
+
+/* ---------- Resultado / Dossiê / Stats ---------- */
+.home-omni-shell .dos-panel-embedded {
+  min-height: 0;
+}
+
+.home-omni-shell .result,
+.home-omni-shell .dossier-screen,
+.home-omni-shell .stats-screen {
+  background: none !important;
+  color: var(--omni-fg);
+}
+
+.home-omni-shell .result .terminal-header,
+.home-omni-shell .dossier-screen .terminal-header,
+.home-omni-shell .terminal-header {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+.home-omni-shell .title,
+.home-omni-shell .stats-title {
+  color: var(--omni-bright);
+  font-weight: normal;
+  letter-spacing: 0.06em;
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, 0.85),
+    0 0 10px rgba(110, 210, 255, 0.55);
+}
+
+.home-omni-shell .separator,
+.home-omni-shell .separator-full-width {
+  color: var(--omni-line-soft) !important;
+  text-shadow: none !important;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.home-omni-shell .highlight,
+.home-omni-shell .stats-value.highlight {
+  color: var(--omni-bright);
+}
+
+.home-omni-shell .stats-summary,
+.home-omni-shell .stats-table,
+.home-omni-shell .case-closed-hypothesis-box,
+.home-omni-shell .dossier-content,
+.home-omni-shell .solution-section,
+.home-omni-shell .stats-section,
+.home-omni-shell .result-section {
+  border-color: var(--omni-line-soft) !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+.home-omni-shell .stats-table-header {
+  color: var(--omni-soft);
+}
+
+.home-omni-shell .status-fail,
+.home-omni-shell .solution-destination-failed {
+  color: var(--omni-red-soft) !important;
+}
+
+.home-omni-shell .status-ok {
+  color: var(--omni-bright) !important;
+}
+
+.home-omni-shell .accuracy-bar {
+  color: var(--omni-fg);
+}
+
+/* ---------- Tela de carregamento / erro ---------- */
+.loading-screen {
+  background: #000 !important;
+  color: var(--omni-fg) !important;
+  text-shadow: var(--omni-glow);
+}
+
+.loading-screen .cursor-blink {
+  color: var(--omni-fg) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-omni-shell .dos-file-item.dos-file-selected::before,
+  .home-omni-shell .option-button.selected::before,
+  .home-omni-shell .terminal-button.highlight::before {
+    animation: none;
+  }
+}
+
+/* painéis não cortam a faixa de seleção; a página rola */
+.home-omni-shell .investigation-full-dos-main-row > .dos-panel-left,
+.home-omni-shell .investigation-full-dos-main-row > .dos-panel-right,
+.home-omni-shell .dos-panel-embedded,
+.home-omni-shell .dos-embedded-content {
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  .home.home-dos.home-omni-shell {
+    padding: 34px max(28px, calc((100vw - 1100px) / 2)) 18px;
+  }
+}
+
+/* ---------- Stats: sem caixas ---------- */
+.home-omni-shell .stats-summary,
+.home-omni-shell .stats-table {
+  border: 0 !important;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.home-omni-shell .stats-table-header {
+  border-bottom: 1px dashed var(--omni-line-soft);
+}
+
+.home-omni-shell .stats-table-row {
+  border-top: 0 !important;
+}
+
+.home-omni-shell .stats-local-section {
+  border-top: 1px dashed var(--omni-line-soft) !important;
+}
+
+/* ---------- Boot ---------- */
+.loading-screen {
+  padding:
+    max(28px, calc(env(safe-area-inset-top, 0px) + 18px))
+    20px 20px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ---------- Erro (ErrorBoundary): diálogo central de borda vermelha ---------- */
+.omni-error-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: #000;
+  font-family: 'PxPlus IBM VGA8', monospace;
+  color: var(--omni-fg);
+  text-shadow: var(--omni-glow);
+}
+
+.omni-error-box {
+  width: min(100%, 460px);
+  padding: 20px 16px;
+  border: 1.5px solid var(--omni-red);
+  box-shadow: 0 0 12px rgba(255, 43, 85, 0.5), inset 0 0 10px rgba(255, 43, 85, 0.18);
+  text-align: center;
+}
+
+.omni-error-title {
+  color: var(--omni-red);
+  font-size: 17px;
+  letter-spacing: 0.2em;
+  margin-bottom: 14px;
+  text-shadow: 0 0 6px rgba(255, 43, 85, 0.85);
+}
+
+.omni-error-msg {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ---------- Menos linhas: separadores discretos ---------- */
+.home-omni-shell .separator,
+.home-omni-shell .result.result--solved .separator:not(.separator-full-width),
+.home-omni-shell .dossier-footer-sep {
+  border-top-style: dashed !important;
+  border-top-color: var(--omni-line-soft) !important;
+}
+
+.home-omni-shell .terminal-header .separator-full-width {
+  display: none;
+}
+
+.home-omni-shell .stats-table-header {
+  background: none !important;
+}

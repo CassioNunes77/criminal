@@ -193,7 +193,7 @@ function CaseDescription({ crime, onAccept, onBack }) {
       onTouchStart={handleTouchStart}
       style={{
         fontFamily: "'PxPlus IBM VGA8', monospace",
-        color: '#00CC55',
+        color: '#DFF7FF',
         background: '#000',
         cursor: !descriptionComplete ? 'pointer' : 'default',
         minHeight: '100vh',
@@ -202,7 +202,7 @@ function CaseDescription({ crime, onAccept, onBack }) {
     >
       <div className="terminal-header">
         <div className="separator separator-full-width" style={{
-          color: '#007A33',
+          color: '#6FA9BE',
           fontSize: '14px',
           margin: '12px 0'
         }}>{'═'.repeat(150)}</div>
@@ -210,12 +210,12 @@ function CaseDescription({ crime, onAccept, onBack }) {
           fontFamily: "'PxPlus IBM VGA8', monospace",
           fontSize: '32px',
           padding: '8px 0',
-          color: '#00FF66'
+          color: '#F2FCFF'
         }}>
           MISSÃO
         </div>
         <div className="separator separator-full-width" style={{
-          color: '#007A33',
+          color: '#6FA9BE',
           fontSize: '14px',
           margin: '12px 0'
         }}>{'═'.repeat(150)}</div>
@@ -236,7 +236,7 @@ function CaseDescription({ crime, onAccept, onBack }) {
         <div style={{
           whiteSpace: 'pre-wrap',
           wordWrap: 'break-word',
-          color: '#00CC55',
+          color: '#DFF7FF',
           fontFamily: "'PxPlus IBM VGA8', monospace",
           minHeight: '200px',
           lineHeight: '1.8'
@@ -249,7 +249,7 @@ function CaseDescription({ crime, onAccept, onBack }) {
               {line}
               {index === currentLineIndex && !descriptionComplete && !dots && (
                 <span className="cursor-blink" style={{
-                  color: '#00FF66',
+                  color: '#F2FCFF',
                   animation: 'blink 1s step-end infinite',
                   marginLeft: '2px'
                 }}>█</span>
@@ -257,12 +257,12 @@ function CaseDescription({ crime, onAccept, onBack }) {
             </div>
           ))}
           {dots && (
-            <span style={{ color: '#00CC55' }}>{dots}</span>
+            <span style={{ color: '#DFF7FF' }}>{dots}</span>
           )}
           {descriptionComplete && (
             <>
               <div className="separator" style={{
-                color: '#007A33',
+                color: '#6FA9BE',
                 fontSize: '14px',
                 margin: '24px 0 12px 0'
               }}>------------------------------------</div>
@@ -274,7 +274,7 @@ function CaseDescription({ crime, onAccept, onBack }) {
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: selectedButton === 0 ? '#00FF66' : '#00CC55',
+                  color: selectedButton === 0 ? '#F2FCFF' : '#DFF7FF',
                   fontFamily: "'PxPlus IBM VGA8', monospace",
                   fontSize: '16px',
                   cursor: 'pointer',
@@ -290,7 +290,7 @@ function CaseDescription({ crime, onAccept, onBack }) {
                 &gt; ACEITAR MISSÃO
                 {selectedButton === 0 && (
                   <span className="cursor-blink" style={{
-                    color: '#00FF66',
+                    color: '#F2FCFF',
                     animation: 'blink 1s step-end infinite',
                     marginLeft: '4px'
                   }}>█</span>
@@ -304,7 +304,7 @@ function CaseDescription({ crime, onAccept, onBack }) {
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: selectedButton === 1 ? '#00FF66' : '#00CC55',
+                  color: selectedButton === 1 ? '#F2FCFF' : '#DFF7FF',
                   fontFamily: "'PxPlus IBM VGA8', monospace",
                   fontSize: '16px',
                   cursor: 'pointer',
@@ -320,7 +320,7 @@ function CaseDescription({ crime, onAccept, onBack }) {
                 &gt; RECUSAR
                 {selectedButton === 1 && (
                   <span className="cursor-blink" style={{
-                    color: '#00FF66',
+                    color: '#F2FCFF',
                     animation: 'blink 1s step-end infinite',
                     marginLeft: '4px'
                   }}>█</span>

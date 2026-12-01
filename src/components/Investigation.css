@@ -164,8 +164,8 @@
 .option-button.selected {
   color: var(--text-highlight);
   text-shadow:
-    0 0 4px rgba(0, 255, 100, 0.4),
-    0 0 8px rgba(0, 255, 100, 0.2);
+    0 0 4px rgba(120, 210, 255, 0.4),
+    0 0 8px rgba(120, 210, 255, 0.2);
 }
 
 .terminal-button.highlight {

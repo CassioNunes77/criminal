@@ -115,7 +115,7 @@
   margin-top: 16px;
   font-size: 13px;
   font-style: italic;
-  color: var(--text-secondary, #00AA44);
+  color: var(--text-secondary, #BFE6F4);
   opacity: 0.95;
   line-height: 1.5;
 }
@@ -218,7 +218,7 @@
   line-height: 1;
   height: 0;
   border: none;
-  border-top: 1px solid rgba(0, 204, 85, 0.45);
+  border-top: 1px solid rgba(186, 236, 252, 0.45);
   box-sizing: border-box;
   color: transparent;
   overflow: hidden;

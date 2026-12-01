@@ -214,7 +214,7 @@ https://nexoterminal.netlify.app/`
           >
             &gt; COMPARTILHAR RESULTADO
             {isDesktop && focusableItems[selectedFocusIndex] === 'share' && (
-              <span className="cursor-blink" style={{ color: '#00FF66', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
+              <span className="cursor-blink" style={{ color: '#F2FCFF', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
             )}
           </button>
           {showShare && (
@@ -233,7 +233,7 @@ https://nexoterminal.netlify.app/`
             >
               &gt; CONTINUAR INVESTIGANDO
               {isDesktop && focusableItems[selectedFocusIndex] === 'continueInvestigation' && (
-                <span className="cursor-blink" style={{ color: '#00FF66', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
+                <span className="cursor-blink" style={{ color: '#F2FCFF', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
               )}
             </button>
             <div className="separator">------------------------------------</div>
@@ -249,7 +249,7 @@ https://nexoterminal.netlify.app/`
             >
               &gt; VER PISTAS NAO REVELADAS
               {isDesktop && focusableItems[selectedFocusIndex] === 'viewClues' && (
-                <span className="cursor-blink" style={{ color: '#00FF66', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
+                <span className="cursor-blink" style={{ color: '#F2FCFF', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
               )}
             </button>
             <div className="separator">------------------------------------</div>
@@ -265,7 +265,7 @@ https://nexoterminal.netlify.app/`
             >
               &gt; VER DOSSIER DO CASO
               {isDesktop && focusableItems[selectedFocusIndex] === 'viewDossier' && (
-                <span className="cursor-blink" style={{ color: '#00FF66', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
+                <span className="cursor-blink" style={{ color: '#F2FCFF', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
               )}
             </button>
             <div className="separator">------------------------------------</div>
@@ -279,7 +279,7 @@ https://nexoterminal.netlify.app/`
         >
           &gt; VOLTAR AO INICIO
           {isDesktop && focusableItems[selectedFocusIndex] === 'back' && (
-            <span className="cursor-blink" style={{ color: '#00FF66', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
+            <span className="cursor-blink" style={{ color: '#F2FCFF', animation: 'blink 1s step-end infinite', marginLeft: '4px' }}>█</span>
           )}
         </button>
 

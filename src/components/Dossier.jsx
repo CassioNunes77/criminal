@@ -222,7 +222,7 @@ function Dossier({ crime, onBack }) {
               {line}
               {index === currentLineIndex && !dossierComplete && !dots && (
                 <span className="cursor-blink" style={{
-                  color: '#00FF66',
+                  color: '#F2FCFF',
                   animation: 'blink 1s step-end infinite',
                   marginLeft: '2px'
                 }}>█</span>

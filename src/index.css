@@ -14,11 +14,26 @@
 
 :root {
   --bg-primary: #000;
-  --text-primary: #00CC55;
-  --text-highlight: #00FF66;
-  --text-secondary: #007A33;
-  --text-disabled: #003311;
-  --glow-color: rgba(0, 255, 100, 0.35);
+  --text-primary: #DFF7FF;
+  --text-highlight: #F2FCFF;
+  --text-secondary: #8EC4D8;
+  --text-disabled: #3A5866;
+  --glow-color: rgba(120, 210, 255, 0.35);
+
+  /* Paleta Omni (todas as telas) */
+  --omni-fg: #dff7ff;
+  --omni-bright: #f2fcff;
+  --omni-soft: #a9dcee;
+  --omni-dim: rgba(169, 220, 238, 0.55);
+  --omni-line: rgba(186, 236, 252, 0.78);
+  --omni-line-soft: rgba(186, 236, 252, 0.28);
+  --omni-red: #ff2b55;
+  --omni-red-soft: #ff9db0;
+  --omni-glow:
+    0 0 1px rgba(225, 250, 255, 0.9),
+    0 0 6px rgba(110, 210, 255, 0.5),
+    0 0 16px rgba(60, 170, 255, 0.22);
+  --omni-red-glow: 0 0 4px rgba(255, 120, 145, 0.9);
 }
 
 html {
@@ -42,24 +57,56 @@ body {
   touch-action: manipulation;
 }
 
-/* Scanlines CRT - simulação monitor antigo */
+/* Omni: scanlines suaves + vinheta (sem glitch, sem curvatura) */
 body::before {
   content: '';
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0px,
-    transparent 1px,
-    rgba(0, 0, 0, 0.12) 2px,
-    rgba(0, 0, 0, 0.12) 3px
-  );
+  inset: 0;
   pointer-events: none;
   z-index: 9999;
-  opacity: 0.6;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.2) 2px,
+    rgba(0, 0, 0, 0.2) 3px
+  );
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+/* Faixa de varredura lenta, bem discreta */
+.omni-roll {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  pointer-events: none;
+  z-index: 9997;
+  background: linear-gradient(
+    180deg,
+    rgba(150, 220, 255, 0) 0%,
+    rgba(150, 220, 255, 0.035) 50%,
+    rgba(150, 220, 255, 0) 100%
+  );
+  animation: omniRoll 9s linear infinite;
+}
+
+@keyframes omniRoll {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(460%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omni-roll { display: none; }
 }
 
 #root {
@@ -71,18 +118,16 @@ body::before {
   font-family: 'PxPlus IBM VGA8', monospace;
 }
 
-/* Erro/sucesso - sempre verde (DOS clássico) */
+/* Erro/sucesso - mesmo tom do terminal */
 .error,
 .title.error,
 .feedback.error {
-  color: var(--text-highlight) !important;
+  color: var(--omni-red-soft) !important;
 }
 
-/* Terminal text - brilho fosforescente CRT */
+/* Terminal text - brilho de fósforo */
 .terminal-text {
-  text-shadow:
-    0 0 3px var(--glow-color),
-    0 0 6px rgba(0, 255, 100, 0.12);
+  text-shadow: var(--omni-glow);
 }
 
 /* Blinking cursor */

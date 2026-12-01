@@ -5,6 +5,7 @@ import { getDailyCrimeFromFirebase, normalizeCrime } from './utils/crimeService'
 import { getDailyCrime } from './utils/dailySeed'
 import { recordPlay } from './utils/gameStatsService'
 import './App.css'
+import './omni-theme.css'
 
 function App() {
   const [screen, setScreen] = useState('home')
@@ -183,24 +184,23 @@ function App() {
   }
 
   return (
-    <div className={`app app-crt-dos app-superhot-mode ${screen === 'home' ? 'app-omni-home' : ''}`}>
-      <div className="crt-viewport">
-        <Home
-          screen={screen}
-          setScreen={setScreen}
-          crime={currentCrime}
-          investigationState={investigationState}
-          x7={x7}
-          onAcceptMission={(opts) => {
-            setX7(!!(opts?.x))
-            setScreen('investigation')
-          }}
-          onDiscoverClue={discoverClue}
-          onViewWitness={viewWitness}
-          onMakeAccusation={makeAccusation}
-          onShowStats={() => setScreen('stats')}
-        />
-      </div>
+    <div className="app app-omni">
+      <div className="omni-roll" aria-hidden />
+      <Home
+        screen={screen}
+        setScreen={setScreen}
+        crime={currentCrime}
+        investigationState={investigationState}
+        x7={x7}
+        onAcceptMission={(opts) => {
+          setX7(!!(opts?.x))
+          setScreen('investigation')
+        }}
+        onDiscoverClue={discoverClue}
+        onViewWitness={viewWitness}
+        onMakeAccusation={makeAccusation}
+        onShowStats={() => setScreen('stats')}
+      />
     </div>
   )
 }

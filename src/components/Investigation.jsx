@@ -420,7 +420,7 @@ function Investigation({
       onPointerDown={handleMouseInteraction}
       style={{
         fontFamily: "'PxPlus IBM VGA8', monospace",
-        color: '#00CC55',
+        color: '#DFF7FF',
         background: fullDosMain ? 'transparent' : '#000'
       }}
     >
@@ -463,7 +463,7 @@ function Investigation({
                   {buttonLabels[buttonId]}
                   {isFocused && (
                     <span className="cursor-blink" style={{
-                      color: '#00FF66',
+                      color: '#F2FCFF',
                       animation: 'blink 1s step-end infinite',
                       marginLeft: '4px'
                     }}>█</span>
@@ -515,7 +515,7 @@ function Investigation({
                       {clue.type}.DAT
                       {isFocused && (
                         <span className="cursor-blink" style={{
-                          color: '#00FF66',
+                          color: '#F2FCFF',
                           animation: 'blink 1s step-end infinite',
                           marginLeft: '4px'
                         }}>█</span>
@@ -557,7 +557,7 @@ function Investigation({
                   {buttonLabels[buttonId]}
                   {isFocused && (
                     <span className="cursor-blink" style={{
-                      color: '#00FF66',
+                      color: '#F2FCFF',
                       animation: 'blink 1s step-end infinite',
                       marginLeft: '4px'
                     }}>█</span>

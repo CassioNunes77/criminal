@@ -108,7 +108,7 @@
   flex-shrink: 0;
   padding-top: 6px;
   margin-top: auto;
-  border-top: 1px solid rgba(0, 122, 51, 0.35);
+  border-top: 1px solid rgba(111, 169, 190, 0.35);
 }
 
 .case-view-embedded {
@@ -170,7 +170,7 @@
 }
 
 .investigation-dos .feedback.success {
-  background: rgba(0, 255, 100, 0.1);
+  background: rgba(120, 210, 255, 0.1);
   color: var(--text-highlight);
   border: 1px solid var(--text-highlight);
   font-size: 12px;
@@ -178,8 +178,8 @@
 
 .investigation-dos .feedback.error {
   background: rgba(255, 100, 100, 0.1);
-  color: #ff6464;
-  border: 1px solid #ff6464;
+  color: #FF4D6D;
+  border: 1px solid #FF4D6D;
   font-size: 12px;
 }
 
@@ -256,13 +256,13 @@
 }
 
 .investigation-dos .witness-status.truthful {
-  background: rgba(0, 255, 100, 0.1);
+  background: rgba(120, 210, 255, 0.1);
   color: var(--text-highlight);
 }
 
 .investigation-dos .witness-status.false {
   background: rgba(255, 100, 100, 0.1);
-  color: #ff6464;
+  color: #FF4D6D;
 }
 
 .investigation-dos .witness-statement {
@@ -327,7 +327,7 @@
 }
 
 .investigation-dos .accusation-feedback.error {
-  color: #ff6464;
+  color: #FF4D6D;
 }
 
 /* Linha simples acima/abaixo de ACUSAÇÃO.EXE */
@@ -337,7 +337,7 @@
   margin: 10px 0 8px;
   padding: 0;
   border: none;
-  border-top: 1px solid rgba(0, 204, 85, 0.45);
+  border-top: 1px solid rgba(186, 236, 252, 0.45);
   user-select: none;
 }
 
@@ -416,7 +416,7 @@
 }
 
 .investigation-dos .case-closed-hypothesis-box {
-  border: 1px solid rgba(0, 204, 85, 0.4);
+  border: 1px solid rgba(186, 236, 252, 0.4);
   padding: 5px 8px 6px;
   margin: 0 0 6px 0;
 }

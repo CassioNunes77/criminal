@@ -124,7 +124,7 @@
 }
 
 .dossier-back-btn:hover {
-  text-shadow: 0 0 4px var(--glow-color, rgba(0, 255, 100, 0.4));
+  text-shadow: 0 0 4px var(--glow-color, rgba(120, 210, 255, 0.4));
 }
 
 .dossier-keyboard-hook {

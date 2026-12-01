@@ -54,7 +54,7 @@ function SuspectsView({ crime, suspectsWithRecords, fullDosMain = false, onBack 
       className={fullDosMain ? 'investigation-dos investigation-full-dos-main-root case-view-full-root' : 'home home-dos'}
       style={{
         fontFamily: "'PxPlus IBM VGA8', monospace",
-        color: '#00CC55',
+        color: '#DFF7FF',
         background: fullDosMain ? 'transparent' : '#000'
       }}
     >

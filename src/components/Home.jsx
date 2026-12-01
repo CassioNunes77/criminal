@@ -43,6 +43,9 @@ function Home({
   const [witnessesViewOpen, setWitnessesViewOpen] = useState(false)
   /** Home (Omni): pasta bloqueada aberta em modal */
   const [folderDenied, setFolderDenied] = useState(null)
+  /** Menu lateral (resultado/dossiê/stats): sem item pré-selecionado */
+  const [sideMenuSel, setSideMenuSel] = useState(-1)
+  useEffect(() => { setSideMenuSel(-1) }, [screen])
   /** Por crime.id: após sair da investigação uma vez, não repetir typewriter do título ao voltar */
   const [investigationTitleIntroSeen, setInvestigationTitleIntroSeen] = useState({})
   const markInvestigationTitleIntroSeen = useCallback((crimeId) => {
@@ -51,9 +54,6 @@ function Home({
   }, [])
   const [commandInput, setCommandInput] = useState('')
   const x7ActiveRef = useRef(false)
-  const [crtGlitch, setCrtGlitch] = useState(false)
-  const [crtFlicker, setCrtFlicker] = useState(false)
-  const [crtDistortion, setCrtDistortion] = useState(0)
   const [isDesktop, setIsDesktop] = useState(typeof window !== 'undefined' && window.innerWidth >= 768)
   const [isLandscape, setIsLandscape] = useState(typeof window !== 'undefined' && window.innerWidth > window.innerHeight)
   const [currentTime, setCurrentTime] = useState(() => {
@@ -262,39 +262,6 @@ function Home({
 
     return () => clearInterval(interval)
   }, [])
-
-  // CRT monitor glitch effects - reduzidos para menos intensidade
-  useEffect(() => {
-    // Sem glitch na tela inicial (visual Omni limpo) nem na leitura do ARQUIVO
-    if (showAbout || screen === 'home') return
-
-    const glitchInterval = setInterval(() => {
-      if (Math.random() < 0.15) {
-        setCrtGlitch(true)
-        setTimeout(() => setCrtGlitch(false), 50 + Math.random() * 100)
-      }
-    }, 3000 + Math.random() * 2000)
-
-    const flickerInterval = setInterval(() => {
-      if (Math.random() < 0.08) {
-        setCrtFlicker(true)
-        setTimeout(() => setCrtFlicker(false), 30 + Math.random() * 50)
-      }
-    }, 4000 + Math.random() * 3000)
-
-    const distortionInterval = setInterval(() => {
-      if (Math.random() < 0.1) {
-        setCrtDistortion(1 + Math.random() * 2)
-        setTimeout(() => setCrtDistortion(0), 50 + Math.random() * 100)
-      }
-    }, 5000 + Math.random() * 3000)
-
-    return () => {
-      clearInterval(glitchInterval)
-      clearInterval(flickerInterval)
-      clearInterval(distortionInterval)
-    }
-  }, [showAbout, screen])
 
   // Keyboard: desktop = command-line mode, mobile = arrow keys, mission = Aceitar/Recusar, about/info = completar ou VOLTAR
   useEffect(() => {
@@ -843,13 +810,6 @@ function Home({
 
   const handleAcceptMission = () => finalizeMissionAccept()
 
-  const isInitialHomeScreen =
-    screen === 'home' &&
-    !showAbout &&
-    !showInfo &&
-    !showPrivacy &&
-    !showMissionPreview
-  const hideLeftMenuPanel = showAbout || showInfo
 
   /* ===================== TELA INICIAL · visual "Omni" (DOS imersivo) ===================== */
   const runHomeCommand = (raw) => {
@@ -884,8 +844,6 @@ function Home({
 
     return (
       <div className={`home home-omni ${isCommandLineMode ? 'omni-wide' : 'omni-narrow'}`}>
-        <div className="omni-roll" aria-hidden />
-
         <div className="omni-frame">
           <div className="omni-clock">{currentTime}</div>
 
@@ -1074,310 +1032,93 @@ function Home({
   }
 
 
+  /* ===================== DEMAIS TELAS (investigação, resultado, dossiê, stats) ===================== */
+  const showSideMenu = screen === 'result' || screen === 'dossier' || screen === 'stats'
+
   return (
-    <div 
-      className={`home home-dos ${isInitialHomeScreen ? 'superhot-home-mode' : ''} ${crtGlitch ? 'crt-glitch' : ''} ${crtFlicker ? 'crt-flicker' : ''}`}
-      style={{
-        fontFamily: "'PxPlus IBM VGA8', monospace",
-        color: '#00CC55',
-        background: '#000',
-        transform: crtDistortion > 0 ? `translateX(${Math.sin(Date.now() / 10) * crtDistortion}px)` : 'none',
-        transition: crtDistortion > 0 ? 'none' : 'transform 0.1s ease-out'
-      }}
-    >
-      {/* Top bar - linha superior + relógio */}
-      <div className="dos-top-bar">
-        <div className="dos-top-line" />
-        <div className="dos-clock">{currentTime}</div>
-      </div>
+    <div className={`home home-dos home-omni-shell screen-${screen}`}>
+      <div className="omni-frame dos-frame">
+        <div className="omni-clock">{currentTime}</div>
 
-      {/* Conteúdo principal: na investigação, menu do caso substitui INICIAR/ARQUIVO/INFO */}
-      <div className={`dos-main ${isInitialHomeScreen ? 'superhot-shell-main' : ''} ${hideLeftMenuPanel ? 'dos-main-single-panel' : ''}`}>
-        {screen === 'investigation' ? (
-          <Investigation
-            fullDosMain
-            crime={crime}
-            state={investigationState}
-            x7={x7}
-            onDiscoverClue={onDiscoverClue}
-            onViewWitness={onViewWitness}
-            onMakeAccusation={onMakeAccusation}
-            onViewResult={() => setScreen('result')}
-            onBack={() => setScreen('home')}
-            onSuspectsDbOpenChange={setSuspectsDbOpen}
-            onWitnessesViewOpenChange={setWitnessesViewOpen}
-            skipInvestigationTitleAnimation={!!investigationTitleIntroSeen[crime?.id]}
-            onMarkInvestigationTitleIntroSeen={markInvestigationTitleIntroSeen}
-          />
-        ) : (
-          <>
-        {!hideLeftMenuPanel && (
-        <div className={`dos-panel dos-panel-left ${isInitialHomeScreen ? 'superhot-left-panel' : ''}`}>
-          {!showMissionPreview && (
+        <div className={`dos-main ${showSideMenu ? '' : 'dos-main-single-panel'}`}>
+          {screen === 'investigation' ? (
+            <Investigation
+              fullDosMain
+              crime={crime}
+              state={investigationState}
+              x7={x7}
+              onDiscoverClue={onDiscoverClue}
+              onViewWitness={onViewWitness}
+              onMakeAccusation={onMakeAccusation}
+              onViewResult={() => setScreen('result')}
+              onBack={() => setScreen('home')}
+              onSuspectsDbOpenChange={setSuspectsDbOpen}
+              onWitnessesViewOpenChange={setWitnessesViewOpen}
+              skipInvestigationTitleAnimation={!!investigationTitleIntroSeen[crime?.id]}
+              onMarkInvestigationTitleIntroSeen={markInvestigationTitleIntroSeen}
+            />
+          ) : (
             <>
-              <div className="dos-file-list">
-                {dosFiles.map((f, i) => (
-                  <button
-                    key={f.name}
-                    className={`dos-file-item ${selectedButton === i ? 'dos-file-selected' : ''}`}
-                    onClick={() => handleFileAction(f.action)}
-                    onMouseEnter={() => setSelectedButton(i)}
-                  >
-                    {f.name}
-                  </button>
-                ))}
-              </div>
-              <div className="dos-folder-sep" />
-            </>
-          )}
-          <div className="dos-folder-list">
-            {dosFolders.map((folder) => (
-              <div key={folder} className="dos-folder-item">
-                {folder} &gt;FOLDER&lt;
-              </div>
-            ))}
-          </div>
-          
-          {showMissionPreview && (
-            <>
-              <div className="dos-folder-sep" />
-              <div className="dos-file-list">
-                <button
-                  className={`dos-file-item ${missionButtonSelected === 0 ? 'dos-file-selected' : ''}`}
-                  onClick={handleAcceptMission}
-                  onMouseEnter={() => setMissionButtonSelected(0)}
-                >
-                  ACEITAR
-                </button>
-                <button
-                  className={`dos-file-item ${missionButtonSelected === 1 ? 'dos-file-selected' : ''}`}
-                  onClick={handleRefuseMission}
-                  onMouseEnter={() => setMissionButtonSelected(1)}
-                >
-                  RECUSAR
-                </button>
+              {showSideMenu && (
+                <div className="dos-panel dos-panel-left">
+                  <div className="dos-file-list">
+                    {dosFiles.map((f, i) => (
+                      <button
+                        key={f.name}
+                        type="button"
+                        className={`dos-file-item ${sideMenuSel === i ? 'dos-file-selected' : ''}`}
+                        onClick={() => { setSelectedButton(i); handleFileAction(f.action) }}
+                        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSideMenuSel(i) }}
+                        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setSideMenuSel(-1) }}
+                      >
+                        {f.name}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="dos-folder-sep" />
+                  <div className="dos-folder-list">
+                    {dosFolders.map((folder) => (
+                      <div key={folder} className="dos-folder-item">
+                        {folder} &gt;FOLDER&lt;
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="dos-panel dos-panel-right dos-panel-embedded">
+                <div className="dos-embedded-content">
+                  {screen === 'result' ? (
+                    <Result
+                      crime={crime}
+                      state={investigationState}
+                      onBack={() => setScreen('home')}
+                      onBackToInvestigation={() => setScreen('investigation')}
+                      onViewDossier={() => setScreen('dossier')}
+                    />
+                  ) : screen === 'dossier' ? (
+                    <Dossier crime={crime} onBack={() => setScreen('result')} />
+                  ) : screen === 'stats' ? (
+                    <Stats onBack={() => setScreen('home')} />
+                  ) : null}
+                </div>
               </div>
             </>
           )}
         </div>
-        )}
 
-        <div 
-          className={`dos-panel dos-panel-right ${screen !== 'home' ? 'dos-panel-embedded' : 'dos-hero-panel'} ${isInitialHomeScreen ? 'superhot-right-panel' : ''} ${showMissionPreview ? 'dos-mission-preview-active' : ''} ${hideLeftMenuPanel ? 'dos-panel-right-full' : ''} ${(showAbout || showInfo) ? 'dos-panel-reading-top' : ''}`}
-          onClick={(e) => {
-            // Complete animation if clicking on panel and animation is incomplete
-            if (showAbout && !aboutComplete && e.target.closest('.dos-mission-content')) completeAboutAnimation()
-            else if (showInfo && !infoComplete && e.target.closest('.dos-mission-content')) completeInfoAnimation()
-            else if (showMissionPreview && !missionComplete && e.target.closest('.dos-mission-content')) completeMissionAnimation()
-          }}
-        >
-          {screen === 'result' ? (
-            <div className="dos-embedded-content">
-              <Result
-                crime={crime}
-                state={investigationState}
-                onBack={() => setScreen('home')}
-                onBackToInvestigation={() => setScreen('investigation')}
-                onViewDossier={() => setScreen('dossier')}
-              />
-            </div>
-          ) : screen === 'dossier' ? (
-            <div className="dos-embedded-content">
-              <Dossier
-                crime={crime}
-                onBack={() => setScreen('result')}
-              />
-            </div>
-          ) : screen === 'stats' ? (
-            <div className="dos-embedded-content">
-              <Stats onBack={() => setScreen('home')} />
-            </div>
-          ) : showAbout ? (
-            <div
-              className="dos-mission-content"
-              style={{ cursor: !aboutComplete ? 'pointer' : 'default', touchAction: 'manipulation' }}
-            >
-              <div className="dos-mission-title">ARQUIVO</div>
-              <div className="dos-mission-description">
-                {aboutLines.map((line, index) => (
-                  <div key={index}>
-                    {line}
-                    {index === currentLineIndex && !aboutComplete && !dots && (
-                      <span className="cursor-blink" style={{ color: '#00FF66', marginLeft: '2px' }}>█</span>
-                    )}
-                  </div>
-                ))}
-                {dots && <span style={{ color: '#00CC55' }}>{dots}</span>}
-              </div>
-            </div>
-          ) : showInfo ? (
-            <div
-              className="dos-mission-content"
-              style={{ cursor: !infoComplete ? 'pointer' : 'default', touchAction: 'manipulation' }}
-            >
-              <div className="dos-mission-title">INFO</div>
-              <div className="dos-mission-description">
-                {infoLines.map((line, index) => (
-                  <div key={index}>
-                    {line}
-                    {index === currentLineIndex && !infoComplete && !dots && (
-                      <span className="cursor-blink" style={{ color: '#00FF66', marginLeft: '2px' }}>█</span>
-                    )}
-                  </div>
-                ))}
-                {dots && <span style={{ color: '#00CC55' }}>{dots}</span>}
-              </div>
-            </div>
-          ) : showPrivacy ? (
-            <div className="dos-mission-content">
-              <div className="dos-mission-title">PRIVACY</div>
-              <div className="dos-mission-description">
-                {PRIVACY_LINES.map((line, index) => (
-                  <div key={index}>{line}</div>
-                ))}
-              </div>
-            </div>
-          ) : showMissionPreview && crime ? (
-            <div
-              className="dos-mission-content dos-mission-preview-content"
-              onClick={!missionComplete ? completeMissionAnimation : undefined}
-              onTouchStart={!missionComplete ? (e) => { e.preventDefault(); completeMissionAnimation() } : undefined}
-              style={{ cursor: !missionComplete ? 'pointer' : 'default', touchAction: 'manipulation' }}
-            >
-              <div className="dos-mission-title">MISSÃO</div>
-              <div className="dos-mission-case">
-                CASO #{crime.caseNumber || String(crime.id).slice(-4).padStart(4, '0')} · {crime.type || 'CRIME'}
-              </div>
-              <div className="dos-mission-description">
-                {missionLines.map((line, i) => (
-                  <div key={i}>
-                    {line}
-                    {i === missionCurrentLineIndex && !missionComplete && !missionDots && (
-                      <span className="cursor-blink" style={{ color: '#00FF66', marginLeft: '2px' }}>█</span>
-                    )}
-                  </div>
-                ))}
-                {missionDots && <span style={{ color: '#00CC55' }}>{missionDots}</span>}
-              </div>
-            </div>
-          ) : (
-            <div className={`dos-hero-content ${isInitialHomeScreen ? 'superhot-hero-content' : ''}`}>
-              <div className="dos-hero-line dos-hero-line-1">NEXO</div>
-              <div className="dos-hero-line dos-hero-line-2">TERMINAL</div>
-              <div className="dos-hero-subtitle dos-hero-subtitle-2">Full Version of Nexo Terminal</div>
-              <div className="dos-hero-subtitle dos-hero-subtitle-3">Released 1987 · Intelligence Division</div>
-            </div>
-          )}
-        </div>
-          </>
-        )}
-      </div>
-
-      {/* Barra inferior - prompt C:\ e versão, Aceitar/Recusar, ou VOLTAR */}
-      <div className="dos-bottom-bar">
-        {screen !== 'home' ? (
-          suspectsDbOpen || witnessesViewOpen ? (
-            <div className="dos-prompt" aria-hidden />
-          ) : (
-            <div className="dos-prompt">
-              C:\&gt;
-              <button
-                type="button"
-                className="dos-mission-btn"
-                onClick={() => setScreen?.('home')}
-                style={{ marginLeft: '8px', background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
-              >
-                [VOLTAR]
-              </button>
-            </div>
-          )
-        ) : showAbout || showInfo || showPrivacy ? (
-          <button
-            className="dos-mission-btn dos-file-selected"
-            onClick={() => {
-              setShowAbout(false)
-              setShowInfo(false)
-              setShowPrivacy(false)
-              if (window?.history?.replaceState) window.history.replaceState(null, '', '/')
-            }}
-          >
-            VOLTAR
-          </button>
-        ) : (
+        <div className="dos-bottom-bar">
           <div className="dos-prompt">
-          {isCommandLineMode && titleAnimationComplete ? (
-            isMobileLandscape ? (
-              <>
-                C:\&gt;
-                <input
-                  ref={commandInputRef}
-                  type="text"
-                  value={commandInput}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    prevCommandRef.current = v
-                    setCommandInput(v)
-                    bufRef.current = [...bufRef.current.slice(-15), ...v.slice(-1)].slice(-8)
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key?.length === 1) bufRef.current = [...bufRef.current.slice(-15), e.key].slice(-8)
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      const cmd = commandInput.trim().toUpperCase()
-                      if (cmd === 'INICIAR' || cmd === 'INICIAR.EXE') setShowMissionPreview(true)
-                      else if (cmd === 'ARQUIVO' || cmd === 'ARQUIVO.TXT') {
-                        setShowAbout(true)
-                        setShowInfo(false)
-                        setShowPrivacy(false)
-                        if (window?.history?.replaceState) window.history.replaceState(null, '', '/')
-                      }
-                      else if (cmd === 'INFO' || cmd === 'INFO.TXT') {
-                        setShowInfo(true)
-                        setShowAbout(false)
-                        setShowPrivacy(false)
-                        if (window?.history?.replaceState) window.history.replaceState(null, '', '/')
-                      }
-                      else if (cmd === 'PRIVACY' || cmd === 'PRIVACY.TXT') {
-                        setShowPrivacy(true)
-                        setShowAbout(false)
-                        setShowInfo(false)
-                        if (window?.history?.replaceState) window.history.replaceState(null, '', '/privacy')
-                      }
-                      else if (cmd === '#*NEXO77') x7ActiveRef.current = true
-                      else if (onShowStats && (cmd === 'STATS' || cmd === (typeof atob !== 'undefined' ? atob('c3RhdHM3Nw==') : 'stats77'))) onShowStats()
-                      prevCommandRef.current = ''
-                      setCommandInput('')
-                    }
-                  }}
-                  className="dos-prompt-input"
-                  placeholder=""
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                />
-                <span className="cursor-blink">█</span>
-              </>
-            ) : (
-              <>
-                C:\&gt;{commandInput.toUpperCase()}
-                <span className="cursor-blink">█</span>
-              </>
-            )
-          ) : (
-            <>
-              C:\&gt;
-              {!titleAnimationComplete ? (
-                <span className="dos-boot-text">
-                  {displayedText}
-                  {showCursor && <span className="cursor-blink">█</span>}
-                </span>
-              ) : null}
-            </>
-          )}
+            C:\&gt;
+            {!(suspectsDbOpen || witnessesViewOpen) && (
+              <button type="button" className="dos-mission-btn dos-prompt-back" onClick={() => setScreen?.('home')}>
+                VOLTAR
+              </button>
+            )}
+          </div>
         </div>
-        )}
-        <div className="dos-version">NEXO-CIS.v1.0</div>
       </div>
-
+      <div className="omni-version">NEXO-CIS.v1.0</div>
     </div>
   )
 }

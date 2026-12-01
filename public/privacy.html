@@ -5,15 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Política de Privacidade - Nexo Terminal</title>
   <style>
-    body { background: #0a0a0a; color: #e5e5e5; font-family: Inter, system-ui, sans-serif; margin: 0; padding: 24px; }
-    h1 { color: #50e050; }
-    h2 { margin-top: 16px; color: #a6ffa6; }
-    p, li { line-height: 1.55; margin-bottom: 8px; }
+    @font-face { font-family: 'PxPlus IBM VGA8'; src: url('/fonts/PxPlus_IBM_VGA8.ttf') format('truetype'); font-display: swap; }
+    html { background: #000; }
+    body { background: #000; color: #dff7ff; font-family: 'PxPlus IBM VGA8', monospace; margin: 0; padding: 24px 14px; font-size: 15px;
+      text-shadow: 0 0 1px rgba(225, 250, 255, 0.9), 0 0 6px rgba(110, 210, 255, 0.45); }
+    body::after { content: ''; position: fixed; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,0.2) 2px 3px), radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.5) 100%); }
+    h1 { color: #f2fcff; font-size: 20px; font-weight: normal; letter-spacing: 0.08em; }
+    h2 { margin-top: 18px; color: #a9dcee; font-size: 16px; font-weight: normal; }
+    p, li { line-height: 1.6; margin-bottom: 8px; }
     nav { margin-top: 12px; }
-    a { color: #94c6ff; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .container { max-width: 900px; margin: 0 auto; }
-    .notice { background: #142b12; border-left: 3px solid #4ec04e; padding: 12px; margin-bottom:15px; }
+    a { color: #fff4f6; background: #ff2b55; padding: 1px 6px; text-decoration: none; text-shadow: none; }
+    a:hover { filter: brightness(1.15); }
+    code { font-family: inherit; color: #f2fcff; }
+    .container { max-width: 900px; margin: 0 auto; border: 1.5px solid rgba(186, 236, 252, 0.78); padding: 18px 16px;
+      box-shadow: 0 0 6px rgba(120, 210, 255, 0.35), inset 0 0 6px rgba(120, 210, 255, 0.15); }
+    .notice { color: #a9dcee; border-left: 1.5px solid rgba(186, 236, 252, 0.78); padding: 4px 12px; margin-bottom: 15px; }
   </style>
 </head>
 <body>

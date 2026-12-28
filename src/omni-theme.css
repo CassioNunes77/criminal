@@ -655,3 +655,62 @@
 .home-omni-shell .stats-table-header {
   background: none !important;
 }
+
+/* =====================================================================
+   Texto informativo do caso (pistas, status, descrições, registros)
+   maior para leitura confortável. Títulos, menus, relógio e versão
+   permanecem como estavam.
+   ===================================================================== */
+.home-omni-shell .investigation-dos .status-line,
+.home-omni-shell .investigation-dos .feedback,
+.home-omni-shell .investigation-dos .feedback.success,
+.home-omni-shell .investigation-dos .feedback.error,
+.home-omni-shell .investigation-dos .feedback.warning,
+.home-omni-shell .investigation-dos .clue-item,
+.home-omni-shell .investigation-dos .witnesses-hint-dos,
+.home-omni-shell .case-view-content .dos-mission-description,
+.home-omni-shell .suspects-view-dos .suspect-dos-line,
+.home-omni-shell .investigation-dos .case-closed-feedback,
+.home-omni-shell .investigation-dos .case-closed-line,
+.home-omni-shell .investigation-dos .case-closed-status {
+  font-size: 15px !important;
+  line-height: 1.55;
+}
+
+.home-omni-shell .investigation-dos .witnesses-hint-dos {
+  margin-top: 14px;
+  color: var(--text-secondary);
+}
+
+/* Cabeçalhos de seção: um pouco maiores que o corpo, sem negrito
+   (o negrito sintético + brilho deixava "PISTAS REVELADAS" borrado) */
+.home-omni-shell .investigation-dos .section-title,
+.home-omni-shell .investigation-dos .case-closed-section-title {
+  font-size: 16px !important;
+  font-weight: normal !important;
+  line-height: 1.4;
+  text-shadow:
+    0 0 1px rgba(225, 250, 255, 0.7),
+    0 0 4px rgba(110, 210, 255, 0.3) !important;
+}
+
+.home-omni-shell .suspects-view-dos .suspect-dos-name {
+  font-size: 16px;
+}
+
+@media (max-width: 480px) {
+  .home-omni-shell .investigation-dos .status-line,
+  .home-omni-shell .investigation-dos .feedback,
+  .home-omni-shell .investigation-dos .feedback.success,
+  .home-omni-shell .investigation-dos .feedback.error,
+  .home-omni-shell .investigation-dos .feedback.warning,
+  .home-omni-shell .investigation-dos .clue-item,
+  .home-omni-shell .investigation-dos .witnesses-hint-dos,
+  .home-omni-shell .case-view-content .dos-mission-description,
+  .home-omni-shell .suspects-view-dos .suspect-dos-line,
+  .home-omni-shell .investigation-dos .case-closed-feedback,
+  .home-omni-shell .investigation-dos .case-closed-line,
+  .home-omni-shell .investigation-dos .case-closed-status {
+    font-size: 14px !important;
+  }
+}

@@ -782,7 +782,7 @@ function Investigation({
               )}
               
               {crime.witnesses?.length > 0 && (
-                <div className="witnesses-hint-dos" style={{ marginTop: '14px', fontSize: '11px', color: 'var(--text-secondary)' }}>
+                <div className="witnesses-hint-dos">
                   TESTEMUNHAS: {witnessesViewed.length}/{crime.witnesses.length} depoimentos registrados — abra{' '}
                   <strong style={{ color: 'var(--text-primary)' }}>TESTEMUNHAS.EXE</strong> no menu.
                 </div>

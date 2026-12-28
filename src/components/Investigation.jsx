@@ -1,11 +1,35 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { TypewriterSound } from '../utils/typewriterSound'
-import CaseView from './CaseView'
-import SuspectsView from './SuspectsView'
-import WitnessesView from './WitnessesView'
+import { useState, useEffect, useMemo } from 'react'
+import {
+  MAX_ATTEMPTS,
+  computeAccuracyByAttempts,
+  getRegistro,
+  getSuspects,
+  optionValue,
+  suggestDiscards,
+  suspectValue,
+  wrongFeedback,
+  wrongParts
+} from '../utils/flowUtils'
 import './Investigation.css'
 import './Home.css'
 import './InvestigationDos.css'
+import './InvestigationFlow.css'
+
+const TUTORIAL_KEY = 'nexo_tutorial_v1'
+
+const COMMANDS = [
+  { id: 'investigar', label: 'INVESTIGAR' },
+  { id: 'interrogar', label: 'INTERROGAR' },
+  { id: 'ficha', label: 'FICHA' },
+  { id: 'mandado', label: 'MANDADO' }
+]
+
+const MARK_CYCLE = ['', 'x', '!']
+const markGlyph = (m) => (m === 'x' ? '[X]' : m === '!' ? '[!]' : '[ ]')
+
+function readTutorialDone() {
+  try { return localStorage.getItem(TUTORIAL_KEY) === 'done' } catch (_) { return false }
+}
 
 function Investigation({
   crime,
@@ -15,802 +39,441 @@ function Investigation({
   onMakeAccusation,
   onBack,
   onViewResult,
-  x7,
-  fullDosMain = false,
-  onSuspectsDbOpenChange,
-  onWitnessesViewOpenChange,
-  skipInvestigationTitleAnimation = false,
-  onMarkInvestigationTitleIntroSeen
+  onUpdateFicha,
+  x7
 }) {
-  const typewriterSoundRef = useRef(null)
-  const lastClueRevealTimeRef = useRef(0)
-  const lastNavWasKeyboardRef = useRef(false)
-  const [showAccusation, setShowAccusation] = useState(false)
-  const [selectedSuspect, setSelectedSuspect] = useState(null)
-  const [selectedLocation, setSelectedLocation] = useState(null)
-  const [selectedMethod, setSelectedMethod] = useState(null)
-  const [feedback, setFeedback] = useState(null)
-  const [showWitnessesView, setShowWitnessesView] = useState(false)
-  const witnessesViewed = state.witnessesViewed || []
-  const [showSuspects, setShowSuspects] = useState(false)
-  const [showCaseView, setShowCaseView] = useState(false)
-  const [selectedFocusIndex, setSelectedFocusIndex] = useState(0)
-  const [selectedClueIndex, setSelectedClueIndex] = useState(0)
-  const [selectedSuspectIndex, setSelectedSuspectIndex] = useState(0)
-  const [selectedLocationIndex, setSelectedLocationIndex] = useState(0)
-  const [selectedMethodIndex, setSelectedMethodIndex] = useState(0)
-  const [accusationFocusIndex, setAccusationFocusIndex] = useState(0)
+  const [panel, setPanel] = useState('investigar')
+  const [tutorialActive, setTutorialActive] = useState(() => !readTutorialDone())
+  const [fichaSeen, setFichaSeen] = useState(false)
 
-  // Title animation state (typewriter like Home screen)
-  const [titleLine1, setTitleLine1] = useState('')
-  const [titleLine2, setTitleLine2] = useState('')
-  const [titleLine3, setTitleLine3] = useState('')
-  const [titleAnimationComplete, setTitleAnimationComplete] = useState(false)
-  const [dateGlitched, setDateGlitched] = useState(false)
-  const [dateGlitchAnim, setDateGlitchAnim] = useState(false)
-  const [currentTime, setCurrentTime] = useState(() => {
-    if (typeof window === 'undefined') return '00:00'
-    const d = new Date()
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  })
+  // MANDADO
+  const [mSuspect, setMSuspect] = useState(null)
+  const [mLocation, setMLocation] = useState(null)
+  const [mMethod, setMMethod] = useState(null)
+  const [warrantFor, setWarrantFor] = useState(null) // suspeito com mandado emitido
+  const [denied, setDenied] = useState(null) // { reasons: [] }
+  const [feedback, setFeedback] = useState(null) // { text, kind }
 
-  useEffect(() => {
-    if (fullDosMain) return undefined
-    const t = setInterval(() => {
-      const d = new Date()
-      setCurrentTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
-    }, 1000)
-    return () => clearInterval(t)
-  }, [fullDosMain])
+  const suspects = useMemo(() => getSuspects(crime), [crime])
+  const clues = crime.clues || []
+  const witnesses = crime.witnesses || []
+  const locations = (crime.locations || []).map(optionValue)
+  const methods = (crime.methods || []).map(optionValue)
 
-  // Ao sair da tela de investigação (voltar home, resultado, etc.), não repetir animação do título neste caso
-  useEffect(() => {
-    return () => {
-      onMarkInvestigationTitleIntroSeen?.(crime.id)
-    }
-  }, [crime.id, onMarkInvestigationTitleIntroSeen])
-
-  // Title animation - typewriter só na primeira entrada neste caso; depois texto completo direto
-  useEffect(() => {
-    const caseNum = crime.caseNumber || String(crime.id).slice(-3)
-    const line1 = `Caso #${caseNum}`
-    const line2 = crime.type || crime.title || ''
-    const today = new Date()
-    const day = String(today.getDate()).padStart(2, '0')
-    const month = String(today.getMonth() + 1).padStart(2, '0')
-    const line3 = `${day}/${month}/1987`
-
-    if (skipInvestigationTitleAnimation) {
-      setTitleLine1(line1)
-      setTitleLine2(line2)
-      setTitleLine3(line3)
-      setTitleAnimationComplete(true)
-      return undefined
-    }
-
-    if (!typewriterSoundRef.current) {
-      typewriterSoundRef.current = new TypewriterSound()
-      typewriterSoundRef.current.init()
-    }
-
-    setTitleLine1('')
-    setTitleLine2('')
-    setTitleLine3('')
-    setTitleAnimationComplete(false)
-
-    let phase = 0
-    let charIndex = 0
-    let timeoutId = null
-
-    const typeNext = () => {
-      if (phase === 0) {
-        if (charIndex < line1.length) {
-          if (line1[charIndex] !== ' ') typewriterSoundRef.current?.play()
-          setTitleLine1(line1.slice(0, charIndex + 1))
-          charIndex++
-          timeoutId = setTimeout(typeNext, 30)
-        } else {
-          phase = 1
-          charIndex = 0
-          timeoutId = setTimeout(typeNext, 400)
-        }
-      } else if (phase === 1) {
-        if (charIndex < line2.length) {
-          if (line2[charIndex] !== ' ') typewriterSoundRef.current?.play()
-          setTitleLine2(line2.slice(0, charIndex + 1))
-          charIndex++
-          timeoutId = setTimeout(typeNext, 30)
-        } else {
-          phase = 2
-          charIndex = 0
-          timeoutId = setTimeout(typeNext, 400)
-        }
-      } else if (phase === 2) {
-        if (charIndex < line3.length) {
-          if (line3[charIndex] !== '/') typewriterSoundRef.current?.play()
-          setTitleLine3(line3.slice(0, charIndex + 1))
-          charIndex++
-          timeoutId = setTimeout(typeNext, 30)
-        } else {
-          setTitleAnimationComplete(true)
-        }
-      }
-    }
-
-    timeoutId = setTimeout(() => typeNext(), 500)
-
-    return () => {
-      if (timeoutId) clearTimeout(timeoutId)
-    }
-  }, [crime.id, crime.type, crime.title, skipInvestigationTitleAnimation])
-
-  // Get available and revealed clues (usar state.cluesRevealed para re-render correto)
   const cluesRevealed = state.cluesRevealed || []
-  const availableClues = crime.clues.filter(clue => !cluesRevealed.includes(clue.type))
-  const revealedClues = crime.clues.filter(clue => cluesRevealed.includes(clue.type))
-  const canDiscoverMore = availableClues.length > 0
-  const maxAttempts = (x7 && window.innerWidth >= 768) ? 999 : 3
-  const currentAttempts = Math.max(0, Math.min(state.attempts || 0, maxAttempts))
-  const remainingAttempts = Math.max(0, maxAttempts - currentAttempts)
-  const isFailed = remainingAttempts <= 0 && !state.solved
-  const showViewResult = state.solved || isFailed
+  const witnessesViewed = state.witnessesViewed || []
+  const marks = state.fichaMarks || { suspects: {}, locations: {}, methods: {} }
+  const registro = getRegistro(crime, state)
 
-  // Get suspects with records
-  const suspectsWithRecords = crime.suspectsWithRecords || crime.suspects.map(s =>
-    typeof s === 'object' ? s : { name: s, criminalRecord: 'Sem antecedentes' }
-  )
+  const maxAttempts = (x7 && typeof window !== 'undefined' && window.innerWidth >= 768) ? 999 : MAX_ATTEMPTS
+  const attempts = Math.max(0, state.attempts || 0)
+  const remainingAttempts = Math.max(0, maxAttempts - attempts)
+  const caseEnded = !!state.solved || !!state.failed || (remainingAttempts <= 0 && !state.solved)
 
-  const topMenuButtons = [
-    'investigation',
-    ...(crime.witnesses?.length ? ['witnesses'] : []),
-    'case',
-    'suspects'
-  ]
+  const caseNumber = crime.caseNumber || String(crime.id).slice(-4).padStart(4, '0')
 
-  const goToInvestigationMain = useCallback(() => {
-    setShowWitnessesView(false)
-    setShowAccusation(false)
-  }, [])
+  const finishTutorial = () => {
+    setTutorialActive(false)
+    try { localStorage.setItem(TUTORIAL_KEY, 'done') } catch (_) {}
+  }
 
-  const actionButtons = [
-    'accusation',
-    ...(showViewResult ? ['viewResult'] : [])
-  ]
+  const openPanel = (id) => {
+    setPanel(id)
+    if (id === 'ficha') setFichaSeen(true)
+    if (id === 'mandado' && tutorialActive) finishTutorial()
+    setDenied(null)
+  }
 
-  const menuButtonOrder = [...topMenuButtons, ...actionButtons]
-
-  const focusableItems = [
-    ...availableClues.map((c) => ({ type: 'clue', clueType: c.type })),
-    ...menuButtonOrder.map(id => ({ type: 'button', id }))
-  ]
-
-  const lastClueFocusIndex = (() => {
-    for (let i = focusableItems.length - 1; i >= 0; i--) {
-      if (focusableItems[i].type === 'clue') return i
+  // ---------- marcas da FICHA ----------
+  const cycleMark = (group, key) => {
+    if (!onUpdateFicha) return
+    const current = marks[group]?.[key] || ''
+    const next = MARK_CYCLE[(MARK_CYCLE.indexOf(current) + 1) % MARK_CYCLE.length]
+    const groupMarks = { ...(marks[group] || {}) }
+    if (next === '!') {
+      // só um principal por grupo
+      for (const k of Object.keys(groupMarks)) if (groupMarks[k] === '!') groupMarks[k] = ''
     }
-    return 0
+    groupMarks[key] = next
+    onUpdateFicha({ fichaMarks: { ...marks, [group]: groupMarks } })
+  }
+
+  const setMark = (group, key, value) => {
+    if (!onUpdateFicha) return
+    onUpdateFicha({ fichaMarks: { ...marks, [group]: { ...(marks[group] || {}), [key]: value } } })
+  }
+
+  const suggestions = useMemo(() => suggestDiscards(crime, state), [crime, state])
+
+  const dismissSuggestion = (suspect) => {
+    if (!onUpdateFicha) return
+    const prev = state.dismissedSuggestions || []
+    if (!prev.includes(suspect)) onUpdateFicha({ dismissedSuggestions: [...prev, suspect] })
+  }
+
+  const notDiscardedSuspects = suspects.filter(s => (marks.suspects?.[suspectValue(s)] || '') !== 'x')
+
+  // ---------- próximo passo ----------
+  const nextStep = (() => {
+    if (caseEnded) return state.solved ? '> Caso resolvido. Veja o RESULTADO.' : '> Caso encerrado. Veja o RESULTADO.'
+    if (warrantFor) return `> Mandado emitido para ${warrantFor.split(',')[0]}. Confirme LOCAL e METODO.`
+    if (cluesRevealed.length === 0 && witnessesViewed.length === 0) return '> Comece em INVESTIGAR e revele uma pista. Leia tambem o CASO.'
+    if (tutorialActive && !fichaSeen) return '> Abra a FICHA para ver o que foi anotado e marcar suspeitos.'
+    if (notDiscardedSuspects.length > 1) return `> ${notDiscardedSuspects.length} suspeitos ainda nao descartados. Cruze pistas e depoimentos na FICHA.`
+    if (notDiscardedSuspects.length === 1) return '> Resta 1 suspeito nao descartado. Peca o MANDADO.'
+    return '> Todos os suspeitos estao descartados. Revise as marcas na FICHA.'
   })()
 
-  // Clamp selectedFocusIndex quando focusableItems muda
-  useEffect(() => {
-    const max = Math.max(0, focusableItems.length - 1)
-    setSelectedFocusIndex(prev => (prev > max ? max : prev))
-  }, [focusableItems.length])
+  // ---------- MANDADO ----------
+  const requestWarrant = () => {
+    if (!mSuspect) {
+      setFeedback({ text: 'SELECIONE UM SUSPEITO PARA O MANDADO.', kind: 'warning' })
+      return
+    }
+    if (caseEnded) return
+    const reasons = []
+    if ((marks.suspects?.[mSuspect] || '') === 'x') {
+      reasons.push(`VOCE MARCOU ${mSuspect.split(',')[0].toUpperCase()} COMO DESCARTADO [X] NA FICHA.`)
+    }
+    if (notDiscardedSuspects.length > 1) {
+      reasons.push(`EVIDENCIAS INSUFICIENTES: ${notDiscardedSuspects.length} SUSPEITOS AINDA NAO DESCARTADOS NA FICHA.`)
+    }
+    if (reasons.length > 0) {
+      setDenied({ reasons })
+      return
+    }
+    setWarrantFor(mSuspect)
+    setFeedback({ text: 'MANDADO EMITIDO.', kind: 'success' })
+  }
 
-  // Desktop: scroll sincronizado com o cursor APENAS ao navegar com setas (não ao clicar com mouse)
-  useEffect(() => {
-    if (window.innerWidth < 769) return
-    if (!lastNavWasKeyboardRef.current) return
-    if (Date.now() - lastClueRevealTimeRef.current < 200) return
-    const focusedItem = focusableItems[selectedFocusIndex]
-    if (focusedItem?.type === 'clue') return
-    const el = document.querySelector('.investigation .terminal-content [data-focused="true"]')
-    if (el) {
-      requestAnimationFrame(() => {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const confirmCapture = () => {
+    if (!warrantFor || !mLocation || !mMethod) {
+      setFeedback({ text: 'SELECIONE LOCAL E METODO.', kind: 'warning' })
+      return
+    }
+    if (remainingAttempts <= 0 || caseEnded) {
+      setFeedback({ text: 'TENTATIVAS ESGOTADAS. CASO ENCERRADO.', kind: 'error' })
+      return
+    }
+    const ok = onMakeAccusation(warrantFor, mLocation, mMethod)
+    if (!ok) {
+      const parts = wrongParts(crime, warrantFor, mLocation, mMethod)
+      const left = remainingAttempts - 1
+      setFeedback({
+        text: `${wrongFeedback(parts)}${left > 0 ? ` TENTATIVAS RESTANTES: ${left}.` : ' TENTATIVAS ESGOTADAS.'}`,
+        kind: 'error',
+        parts
       })
-    }
-    lastNavWasKeyboardRef.current = false
-  }, [selectedFocusIndex, accusationFocusIndex, showAccusation, focusableItems])
-
-  // Reset accusationFocusIndex ao abrir formulário de acusação
-  useEffect(() => {
-    if (showAccusation) setAccusationFocusIndex(0)
-  }, [showAccusation])
-
-  const handleDiscoverClue = (clueType) => {
-    if (cluesRevealed.includes(clueType)) return
-    const clue = crime.clues.find(c => c.type === clueType)
-    if (clue) {
-      lastClueRevealTimeRef.current = Date.now()
-      onDiscoverClue(clueType)
+      if (parts.includes('SUSPEITO')) setWarrantFor(null)
     }
   }
 
-  const handleViewWitness = (witnessIndex) => {
-    if (!witnessesViewed.includes(witnessIndex)) {
-      onViewWitness(witnessIndex)
-    }
-  }
+  const accuracy = computeAccuracyByAttempts(state.solved, attempts)
 
-  const getFeedbackMessage = (suspect, location, method) => {
-    const norm = (s) => (s ?? '').trim().replace(/\s+/g, ' ')
-    const correctSuspect = norm(suspect) === norm(crime.solution.suspect)
-    const correctLocation = norm(location) === norm(crime.solution.location)
-    const correctMethod = norm(method) === norm(crime.solution.method)
+  // ================= RENDER =================
+  const renderCaseBrief = () => (
+    <div className="flow-block">
+      <div className="flow-block-title">CASO</div>
+      <div className="flow-text">
+        {(crime.description || []).map((line, i) => (
+          <div key={i} className={line === '' ? 'flow-blank' : ''}>{line}</div>
+        ))}
+      </div>
+    </div>
+  )
 
-    const correctCount = [correctSuspect, correctLocation, correctMethod].filter(Boolean).length
-
-    if (correctCount === 3) {
-      return 'ACUSACAO CORRETA!'
-    } else if (correctCount === 2) {
-      if (!correctSuspect) return 'VOCE ESTA PERTO. REVISE O SUSPEITO.'
-      if (!correctLocation) return 'VOCE ESTA PERTO. REVISE O LOCAL.'
-      if (!correctMethod) return 'VOCE ESTA PERTO. REVISE O METODO.'
-    } else if (correctCount === 1) {
-      return 'ALGUMAS PARTES ESTAO CORRETAS. CONTINUE INVESTIGANDO.'
-    } else {
-      return 'ACUSACAO INCORRETA. REVISE TODAS AS OPCOES.'
-    }
-  }
-
-  const handleAccusation = () => {
-    if (!selectedSuspect || !selectedLocation || !selectedMethod) {
-      setFeedback('SELECIONE TODAS AS OPCOES')
-      setTimeout(() => setFeedback(null), 2000)
-      return
-    }
-
-    if (remainingAttempts <= 0) {
-      setFeedback('TENTATIVAS ESGOTADAS. CASO ENCERRADO.')
-      setTimeout(() => setFeedback(null), 3000)
-      return
-    }
-
-    const isCorrect = onMakeAccusation(selectedSuspect, selectedLocation, selectedMethod)
-    
-    if (!isCorrect) {
-      const feedbackMsg = getFeedbackMessage(selectedSuspect, selectedLocation, selectedMethod)
-      setFeedback(feedbackMsg)
-      setTimeout(() => setFeedback(null), 3000)
-      
-      if (remainingAttempts <= 1) {
-        setTimeout(() => {
-          setFeedback('CASO ENCERRADO. VOCE FALHOU.')
-        }, 3000)
-      }
-    }
-  }
-
-  const renderProgressBar = (current, total) => {
-    const safeCurrent = Math.max(0, Math.min(current || 0, total || 0))
-    const safeTotal = Math.max(0, total || 0)
-    const safeRemaining = Math.max(0, safeTotal - safeCurrent)
-    const filled = '█'.repeat(safeCurrent)
-    const empty = '░'.repeat(safeRemaining)
-    return `[${filled}${empty}]`
-  }
-
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyPress = (e) => {
-      if (showAccusation) {
-        const accItems = [
-          ...suspectsWithRecords.map(s => ({ type: 'suspect', value: typeof s === 'object' ? (s.name ?? s.displayName ?? '') : String(s) })),
-          ...crime.locations.map(l => ({ type: 'location', value: typeof l === 'string' ? l : (l?.type ?? l?.name ?? l?.value ?? '') })),
-          ...crime.methods.map(m => ({ type: 'method', value: typeof m === 'string' ? m : (m?.type ?? m?.name ?? m?.value ?? '') })),
-          { type: 'confirm' },
-          { type: 'cancel' }
-        ]
-        if (e.key === 'ArrowDown') {
-          e.preventDefault()
-          lastNavWasKeyboardRef.current = true
-          setAccusationFocusIndex(prev => Math.min(prev + 1, accItems.length - 1))
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault()
-          lastNavWasKeyboardRef.current = true
-          setAccusationFocusIndex(prev => Math.max(prev - 1, 0))
-        } else if (e.key === 'Enter') {
-          e.preventDefault()
-          const item = accItems[accusationFocusIndex]
-          if (item.type === 'suspect') setSelectedSuspect(item.value)
-          else if (item.type === 'location') setSelectedLocation(item.value)
-          else if (item.type === 'method') setSelectedMethod(item.value)
-          else if (item.type === 'confirm' && selectedSuspect && selectedLocation && selectedMethod && remainingAttempts > 0) handleAccusation()
-          else if (item.type === 'cancel') setShowAccusation(false)
-        } else if (e.key === 'Escape') {
-          e.preventDefault()
-          setShowAccusation(false)
-        }
-      } else if (showCaseView || showWitnessesView) {
-        /* CaseView / WitnessesView tratam o teclado */
-      } else if (showSuspects) {
-        if (e.key === 'Escape') {
-          e.preventDefault()
-          setShowSuspects(false)
-        }
-      } else {
-        // Navegação por setas: pula entre itens focáveis (pistas + botões)
-        if (e.key === 'ArrowDown') {
-          e.preventDefault()
-          lastNavWasKeyboardRef.current = true
-          setSelectedFocusIndex(prev => Math.min(prev + 1, focusableItems.length - 1))
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault()
-          lastNavWasKeyboardRef.current = true
-          setSelectedFocusIndex(prev => Math.max(prev - 1, 0))
-        } else if (e.key === 'Enter') {
-          e.preventDefault()
-          const item = focusableItems[selectedFocusIndex]
-          if (!item) return
-          if (item.type === 'clue') {
-            handleDiscoverClue(item.clueType)
-          } else if (item.id === 'investigation') {
-            goToInvestigationMain()
-          } else if (item.id === 'case') {
-            setShowCaseView(true)
-          } else if (item.id === 'accusation') {
-            setShowAccusation(true)
-          } else if (item.id === 'witnesses') {
-            setShowWitnessesView(true)
-          } else if (item.id === 'suspects') {
-            setShowSuspects(true)
-          } else if (item.id === 'viewResult') {
-            onViewResult()
-          }
-        }
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyPress)
-    return () => {
-      window.removeEventListener('keydown', handleKeyPress)
-    }
-  }, [showAccusation, accusationFocusIndex, selectedSuspect, selectedLocation, selectedMethod, suspectsWithRecords, crime, canDiscoverMore, showCaseView, showWitnessesView, showSuspects, isFailed, remainingAttempts, witnessesViewed, selectedFocusIndex, focusableItems, availableClues, lastClueFocusIndex, handleAccusation, handleViewWitness, onViewWitness, onViewResult, onBack, goToInvestigationMain])
-
-  useEffect(() => {
-    onSuspectsDbOpenChange?.(showSuspects)
-    return () => {
-      if (showSuspects) onSuspectsDbOpenChange?.(false)
-    }
-  }, [showSuspects, onSuspectsDbOpenChange])
-
-  useEffect(() => {
-    onWitnessesViewOpenChange?.(showWitnessesView)
-    return () => {
-      if (showWitnessesView) onWitnessesViewOpenChange?.(false)
-    }
-  }, [showWitnessesView, onWitnessesViewOpenChange])
-
-  if (showCaseView) {
-    return <CaseView crime={crime} fullDosMain={fullDosMain} onBack={() => setShowCaseView(false)} />
-  }
-
-  if (showSuspects) {
-    return (
-      <SuspectsView
-        crime={crime}
-        suspectsWithRecords={suspectsWithRecords}
-        fullDosMain={fullDosMain}
-        onBack={() => setShowSuspects(false)}
-      />
-    )
-  }
-
-  if (showWitnessesView) {
-    return (
-      <WitnessesView
-        crime={crime}
-        witnessesViewed={witnessesViewed}
-        onViewWitness={handleViewWitness}
-        fullDosMain={fullDosMain}
-        onBack={() => setShowWitnessesView(false)}
-      />
-    )
-  }
-
-  const handleMouseInteraction = () => {
-    lastNavWasKeyboardRef.current = false
-  }
-
-  return (
-    <div 
-      className={fullDosMain ? 'investigation investigation-dos investigation-full-dos-main-root' : 'home home-dos investigation-dos'}
-      onMouseDown={handleMouseInteraction} 
-      onPointerDown={handleMouseInteraction}
-      style={{
-        fontFamily: "'PxPlus IBM VGA8', monospace",
-        color: '#DFF7FF',
-        background: fullDosMain ? 'transparent' : '#000'
-      }}
-    >
-      {!fullDosMain && (
-        <div className="dos-top-bar">
-          <div className="dos-top-line" />
-          <div className="dos-clock">{currentTime}</div>
-        </div>
-      )}
-
-      <div className={fullDosMain ? 'investigation-full-dos-main-row' : 'dos-main'}>
-        {/* Painel esquerdo - arquivos e pastas */}
-        <div className="dos-panel dos-panel-left">
-          <div className="dos-file-list">
-            {topMenuButtons.map((buttonId) => {
-              const buttonLabels = {
-                investigation: 'INVESTIGACAO.EXE',
-                witnesses: 'TESTEMUNHAS.EXE',
-                case: 'CASO.EXE',
-                suspects: 'BANCO_SUSPEITOS.EXE'
-              }
-              const isFocused = titleAnimationComplete && !showAccusation && focusableItems[selectedFocusIndex]?.id === buttonId
-              return (
-                <button
-                  key={buttonId}
-                  type="button"
-                  className={`dos-file-item ${isFocused ? 'dos-file-selected' : ''}`}
-                  onClick={() => {
-                    if (buttonId === 'investigation') goToInvestigationMain()
-                    else if (buttonId === 'witnesses') setShowWitnessesView(true)
-                    else if (buttonId === 'suspects') setShowSuspects(true)
-                    else if (buttonId === 'case') setShowCaseView(true)
-                  }}
-                  data-focused={isFocused ? 'true' : undefined}
-                  onMouseEnter={() => {
-                    const idx = focusableItems.findIndex(item => item.id === buttonId)
-                    if (idx >= 0) setSelectedFocusIndex(idx)
-                  }}
-                >
-                  {buttonLabels[buttonId]}
-                  {isFocused && (
-                    <span className="cursor-blink" style={{
-                      color: '#F2FCFF',
-                      animation: 'blink 1s step-end infinite',
-                      marginLeft: '4px'
-                    }}>█</span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-          
-          {/* Pistas: todos os .DAT; revelados ficam visíveis e desabilitados */}
-          {crime.clues.length > 0 && (
-            <>
-              <div className="dos-folder-sep" />
-              <div className="dos-folder-list">
-                <div className="dos-folder-item">PISTAS &gt;FOLDER&lt;</div>
-                {crime.clues.map((clue) => {
-                  const isRevealed = cluesRevealed.includes(clue.type)
-                  const isFocused =
-                    !isRevealed &&
-                    titleAnimationComplete &&
-                    !showAccusation &&
-                    focusableItems[selectedFocusIndex]?.type === 'clue' &&
-                    focusableItems[selectedFocusIndex]?.clueType === clue.type
-                  if (isRevealed) {
-                    return (
-                      <button
-                        key={clue.type}
-                        type="button"
-                        className="dos-file-item dos-file-clue-disabled"
-                        disabled
-                        aria-disabled="true"
-                      >
-                        {clue.type}.DAT
-                      </button>
-                    )
-                  }
-                  return (
-                    <button
-                      key={clue.type}
-                      type="button"
-                      className={`dos-file-item ${isFocused ? 'dos-file-selected' : ''}`}
-                      onClick={() => handleDiscoverClue(clue.type)}
-                      data-focused={isFocused ? 'true' : undefined}
-                      onMouseEnter={() => {
-                        const idx = focusableItems.findIndex((item) => item.type === 'clue' && item.clueType === clue.type)
-                        if (idx >= 0) setSelectedFocusIndex(idx)
-                      }}
-                    >
-                      {clue.type}.DAT
-                      {isFocused && (
-                        <span className="cursor-blink" style={{
-                          color: '#F2FCFF',
-                          animation: 'blink 1s step-end infinite',
-                          marginLeft: '4px'
-                        }}>█</span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </>
-          )}
-
-          <div className="dos-menu-sep-line" aria-hidden />
-          <div className="dos-file-list">
-            {actionButtons.map((buttonId) => {
-              const buttonLabels = {
-                accusation: 'ACUSAÇÃO.EXE',
-                viewResult: 'RESULTADO.EXE'
-              }
-              const isFocused = titleAnimationComplete && !showAccusation && focusableItems[selectedFocusIndex]?.id === buttonId
-              return (
-                <button
-                  key={buttonId}
-                  type="button"
-                  className={`dos-file-item ${isFocused ? 'dos-file-selected' : ''}`}
-                  onClick={() => {
-                    if (buttonId === 'accusation') setShowAccusation(true)
-                    else if (buttonId === 'viewResult') onViewResult()
-                  }}
-                  data-focused={isFocused ? 'true' : undefined}
-                  onMouseEnter={() => {
-                    const idx = focusableItems.findIndex(item => item.id === buttonId)
-                    if (idx >= 0) setSelectedFocusIndex(idx)
-                  }}
-                  style={{
-                    opacity: buttonId === 'accusation' && remainingAttempts <= 0 ? 0.5 : 1,
-                    cursor: buttonId === 'accusation' && remainingAttempts <= 0 ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  {buttonLabels[buttonId]}
-                  {isFocused && (
-                    <span className="cursor-blink" style={{
-                      color: '#F2FCFF',
-                      animation: 'blink 1s step-end infinite',
-                      marginLeft: '4px'
-                    }}>█</span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="dos-menu-sep-line" aria-hidden />
-
-          {/* Hipótese atual */}
-          <div className="dos-folder-list">
-            <div className="dos-folder-item">HIPOTESE &gt;FOLDER&lt;</div>
-            <div className="hypothesis-item">
-              SUSPEITO: {showViewResult && state.hypothesis?.suspect ? state.hypothesis.suspect : (selectedSuspect || '?')}
-            </div>
-            <div className="hypothesis-item">
-              LOCAL: {showViewResult && state.hypothesis?.location ? state.hypothesis.location : (selectedLocation || '?')}
-            </div>
-            <div className="hypothesis-item">
-              METODO: {showViewResult && state.hypothesis?.method ? state.hypothesis.method : (selectedMethod || '?')}
-            </div>
-          </div>
-        </div>
-
-        {/* Painel direito - conteúdo da investigação ou tela de caso encerrado */}
-        <div className="dos-panel dos-panel-right">
-          {showViewResult ? (
-            <div className="dos-mission-content investigation-content investigation-case-closed">
-              <div className="dos-mission-title">CASO ENCERRADO</div>
-              <div className="dos-mission-case">
-                CASO #{crime.caseNumber || String(crime.id).slice(-4).padStart(4, '0')} · {crime.type || 'CRIME'}
-              </div>
-              <div className="dos-mission-description investigation-case-closed-body">
-                <div className={`case-closed-feedback feedback ${state.solved ? 'success' : 'error'}`}>
-                  {state.solved ? 'CASO RESOLVIDO COM SUCESSO!' : 'CASO ENCERRADO. VOCE FALHOU.'}
-                </div>
-                <div className="case-closed-section-title">RESULTADO FINAL</div>
-                <div className="case-closed-hypothesis-box">
-                  <div className="case-closed-box-title">HIPOTESE CORRETA</div>
-                  <div className="case-closed-line">SUSPEITO: {state.hypothesis?.suspect || 'N/A'}</div>
-                  <div className="case-closed-line">LOCAL: {state.hypothesis?.location || 'N/A'}</div>
-                  <div className="case-closed-line">METODO: {state.hypothesis?.method || 'N/A'}</div>
-                </div>
-                <div className="case-closed-status">
-                  TENTATIVAS UTILIZADAS: {currentAttempts}/{maxAttempts}
-                </div>
-                <div className="case-closed-status">
-                  PRECISAO FINAL: {Math.max(0, 100 - (revealedClues.length * 5) - (witnessesViewed.length * 3) - (currentAttempts * 10))}%
-                </div>
-                <div className="case-closed-actions">
-                  <button type="button" className="dos-mission-btn dos-file-selected" onClick={onBack}>
-                    VOLTAR
+  const renderInvestigar = () => (
+    <>
+      {renderCaseBrief()}
+      <div className="flow-block">
+        <div className="flow-block-title">PISTAS DA INVESTIGACAO ({cluesRevealed.length}/{clues.length})</div>
+        <div className="flow-list">
+          {clues.map((clue) => {
+            const revealed = cluesRevealed.includes(clue.type)
+            return (
+              <div key={clue.type} className={`flow-clue ${revealed ? 'is-revealed' : ''}`}>
+                {revealed ? (
+                  <div className="flow-clue-text"><span className="flow-tag">[{clue.type}]</span> {clue.text}</div>
+                ) : (
+                  <button type="button" className="flow-row-btn" onClick={() => onDiscoverClue(clue.type)}>
+                    &gt; REVELAR {clue.type}.DAT
                   </button>
-                </div>
+                )}
               </div>
-            </div>
-          ) : (
-            <div className="dos-mission-content investigation-content">
-            {/* Header com título do caso */}
-            <div className="dos-mission-title">
-              <div>
-                {titleLine1}
-                {!titleAnimationComplete && titleLine2 === '' && titleLine1 && <span className="cursor-blink" style={{ animation: 'blink 1s step-end infinite' }}>█</span>}
-              </div>
-              <div>
-                {titleLine2}
-                {!titleAnimationComplete && titleLine2 && titleLine3 === '' && <span className="cursor-blink" style={{ animation: 'blink 1s step-end infinite' }}>█</span>}
-              </div>
-              <div className={dateGlitchAnim ? 'date-glitch' : ''}>
-                {titleLine3}
-                {!titleAnimationComplete && titleLine3 && !dateGlitchAnim && <span className="cursor-blink" style={{ animation: 'blink 1s step-end infinite' }}>█</span>}
-              </div>
-            </div>
-            
-            {/* Status e tentativas / formulário de acusação */}
-            <div className="dos-mission-description">
-              {showAccusation ? (() => {
-                const nS = suspectsWithRecords.length
-                const nL = crime.locations.length
-                const nM = crime.methods.length
-                const iConfirm = nS + nL + nM
-                const iCancel = iConfirm + 1
-                const suspectVal = (s) => (typeof s === 'object' ? (s.name ?? s.displayName ?? '') : String(s))
-                const locVal = (l) => (typeof l === 'string' ? l : (l?.type ?? l?.name ?? l?.value ?? ''))
-                const metVal = (m) => (typeof m === 'string' ? m : (m?.type ?? m?.name ?? m?.value ?? ''))
-                return (
-                  <div className="accusation-form-dos">
-                    <div className="accusation-title">ACUSAÇÃO — SELECIONE SUSPEITO, LOCAL E MÉTODO</div>
-
-                    <div className="form-group">
-                      <div className="form-label">SUSPEITO</div>
-                      <div className="form-options">
-                        {suspectsWithRecords.map((s, i) => {
-                          const value = suspectVal(s)
-                          const focused = accusationFocusIndex === i
-                          const picked = (selectedSuspect ?? '').trim() === value.trim()
-                          return (
-                            <button
-                              type="button"
-                              key={`acc-s-${i}`}
-                              className={`option-button ${focused ? 'selected' : ''} ${picked ? 'accusation-picked' : ''}`}
-                              onClick={() => {
-                                setAccusationFocusIndex(i)
-                                setSelectedSuspect(value)
-                              }}
-                            >
-                              {picked ? '[*] ' : '> '}{value}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="form-group">
-                      <div className="form-label">LOCAL</div>
-                      <div className="form-options">
-                        {crime.locations.map((l, i) => {
-                          const idx = nS + i
-                          const value = locVal(l)
-                          const focused = accusationFocusIndex === idx
-                          const picked = (selectedLocation ?? '').trim() === value.trim()
-                          return (
-                            <button
-                              type="button"
-                              key={`acc-l-${i}`}
-                              className={`option-button ${focused ? 'selected' : ''} ${picked ? 'accusation-picked' : ''}`}
-                              onClick={() => {
-                                setAccusationFocusIndex(idx)
-                                setSelectedLocation(value)
-                              }}
-                            >
-                              {picked ? '[*] ' : '> '}{value}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="form-group">
-                      <div className="form-label">MÉTODO</div>
-                      <div className="form-options">
-                        {crime.methods.map((m, i) => {
-                          const idx = nS + nL + i
-                          const value = metVal(m)
-                          const focused = accusationFocusIndex === idx
-                          const picked = (selectedMethod ?? '').trim() === value.trim()
-                          return (
-                            <button
-                              type="button"
-                              key={`acc-m-${i}`}
-                              className={`option-button ${focused ? 'selected' : ''} ${picked ? 'accusation-picked' : ''}`}
-                              onClick={() => {
-                                setAccusationFocusIndex(idx)
-                                setSelectedMethod(value)
-                              }}
-                            >
-                              {picked ? '[*] ' : '> '}{value}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="form-group accusation-actions-dos">
-                      <button
-                        type="button"
-                        className={`terminal-button ${accusationFocusIndex === iConfirm ? 'highlight' : ''}`}
-                        onClick={() => {
-                          setAccusationFocusIndex(iConfirm)
-                          if (selectedSuspect && selectedLocation && selectedMethod && remainingAttempts > 0) {
-                            handleAccusation()
-                          }
-                        }}
-                        style={{ opacity: remainingAttempts <= 0 ? 0.5 : 1 }}
-                      >
-                        CONFIRMAR ACUSAÇÃO
-                      </button>
-                      <button
-                        type="button"
-                        className={`terminal-button secondary ${accusationFocusIndex === iCancel ? 'highlight' : ''}`}
-                        onClick={() => {
-                          setAccusationFocusIndex(iCancel)
-                          setShowAccusation(false)
-                          setFeedback(null)
-                        }}
-                      >
-                        CANCELAR
-                      </button>
-                    </div>
-
-                    {feedback && (
-                      <div className={`accusation-feedback ${feedback.includes('CORRETA') ? 'success' : feedback.includes('PERTO') ? 'warning' : 'error'}`}>
-                        {feedback}
-                      </div>
-                    )}
-                  </div>
-                )
-              })() : (
-              <>
-              <div className="status-line">
-                TENTATIVAS: {maxAttempts > 3 ? currentAttempts : `${currentAttempts}/${maxAttempts} ${remainingAttempts > 0 ? `(${remainingAttempts} RESTANTES)` : '(ESGOTADAS)'}`}
-              </div>
-              
-              {showViewResult && (
-                <div className={`feedback ${state.solved ? 'success' : 'error'}`}>
-                  {state.solved ? 'CASO RESOLVIDO!' : 'CASO ENCERRADO. VOCE FALHOU.'}
-                </div>
-              )}
-
-              {/* Pistas reveladas */}
-              {revealedClues.length > 0 && (
-                <div className="revealed-clues">
-                  <div className="section-title">PISTAS REVELADAS ({revealedClues.length}/{crime.clues.length}):</div>
-                  {revealedClues.map((clue, index) => (
-                    <div key={index} className="clue-item">
-                      <span className="clue-text">[{clue.type}]: {clue.text}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              
-              {crime.witnesses?.length > 0 && (
-                <div className="witnesses-hint-dos">
-                  TESTEMUNHAS: {witnessesViewed.length}/{crime.witnesses.length} depoimentos registrados — abra{' '}
-                  <strong style={{ color: 'var(--text-primary)' }}>TESTEMUNHAS.EXE</strong> no menu.
-                </div>
-              )}
-              </>
-              )}
-            </div>
-          </div>
+            )
+          })}
+        </div>
+        {cluesRevealed.length > 0 && (
+          <div className="flow-note">Tudo o que voce revelar fica anotado na FICHA.</div>
         )}
+      </div>
+    </>
+  )
+
+  const renderInterrogar = () => (
+    <div className="flow-block">
+      <div className="flow-block-title">TESTEMUNHAS ({witnessesViewed.length}/{witnesses.length} DEPOIMENTOS)</div>
+      {witnesses.length === 0 && <div className="flow-note">[ NENHUMA TESTEMUNHA NESTE CASO ]</div>}
+      <div className="flow-list">
+        {witnesses.map((w, i) => {
+          const viewed = witnessesViewed.includes(i)
+          return (
+            <div key={i} className="flow-witness">
+              <div className="flow-witness-name">
+                TESTEMUNHA #{String(i + 1).padStart(2, '0')}: {w.name}
+                {w.cargo && !String(w.name).includes(w.cargo) ? ` (${w.cargo})` : ''}
+              </div>
+              {viewed ? (
+                <div className="flow-text">DEPOIMENTO: {w.statement}</div>
+              ) : (
+                <button type="button" className="flow-row-btn" onClick={() => onViewWitness(i)}>
+                  &gt; INTERROGAR
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <div className="flow-note">Alguns depoimentos podem ser falsos. Cruze com as pistas na FICHA.</div>
+    </div>
+  )
+
+  const renderMarkRow = (group, key, label, extra) => {
+    const m = marks[group]?.[key] || ''
+    return (
+      <div key={key} className={`flow-mark-row ${m === 'x' ? 'is-discarded' : ''} ${m === '!' ? 'is-main' : ''}`}>
+        <button
+          type="button"
+          className="flow-mark-btn"
+          onClick={() => cycleMark(group, key)}
+          aria-label={`Marcar ${label}`}
+        >
+          {markGlyph(m)}
+        </button>
+        <div className="flow-mark-body">
+          <div className="flow-mark-label">{label}</div>
+          {extra}
+        </div>
+      </div>
+    )
+  }
+
+  const renderFicha = () => (
+    <>
+      <div className="flow-block">
+        <div className="flow-block-title">REGISTRO ({registro.length})</div>
+        {registro.length === 0 && (
+          <div className="flow-note">[ NENHUM REGISTRO AINDA. USE INVESTIGAR E INTERROGAR. ]</div>
+        )}
+        <div className="flow-list">
+          {registro.map((entry, idx) => {
+            if (entry.kind === 'clue') {
+              const clue = clues.find(c => c.type === entry.id)
+              if (!clue) return null
+              return (
+                <div key={idx} className="flow-registro-item">
+                  <span className="flow-tag">{String(idx + 1).padStart(2, '0')} PISTA {clue.type}:</span> {clue.text}
+                </div>
+              )
+            }
+            const w = witnesses[entry.id]
+            if (!w) return null
+            return (
+              <div key={idx} className="flow-registro-item">
+                <span className="flow-tag">{String(idx + 1).padStart(2, '0')} DEPOIMENTO {String(entry.id + 1).padStart(2, '0')} ({w.name}):</span> {w.statement}
+              </div>
+            )
+          })}
         </div>
       </div>
 
-      {!fullDosMain && (
-        <div className="dos-bottom-bar">
-          {!showAccusation && (
-            <div className="dos-prompt">
-              <div className="dos-version">
-                NEXO TERMINAL v1.0 · PRECISAO: {Math.max(0, 100 - (revealedClues.length * 5) - (witnessesViewed.length * 3) - (currentAttempts * 10))}%
+      {suggestions.length > 0 && !caseEnded && (
+        <div className="flow-block flow-suggest">
+          <div className="flow-block-title">SUGESTOES</div>
+          {suggestions.map((s) => (
+            <div key={s.suspect} className="flow-suggest-item">
+              <div className="flow-text">
+                {s.source} cita {s.label} com um alibi. Descartar {s.label}?
+              </div>
+              <div className="flow-actions">
+                <button type="button" className="flow-btn" onClick={() => { setMark('suspects', s.suspect, 'x'); dismissSuggestion(s.suspect) }}>
+                  DESCARTAR [X]
+                </button>
+                <button type="button" className="flow-btn secondary" onClick={() => dismissSuggestion(s.suspect)}>
+                  MANTER
+                </button>
               </div>
             </div>
+          ))}
+          <div className="flow-note">Atencao: um alibi pode ser falso.</div>
+        </div>
+      )}
+
+      <div className="flow-block">
+        <div className="flow-block-title">QUADRO DE SUSPEITOS · NAO DESCARTADOS: {notDiscardedSuspects.length}/{suspects.length}</div>
+        {suspects.map((s) => {
+          const value = suspectValue(s)
+          return renderMarkRow('suspects', value, s.displayName || value, (
+            <div className="flow-suspect-details">
+              {s.cargo && <div>CARGO: {s.cargo}</div>}
+              <div>HISTORICO: {s.criminalRecord}</div>
+              {s.caracteristica && <div>CARACTERISTICA: {s.caracteristica}</div>}
+              {s.comportamento && <div>COMPORTAMENTO: {s.comportamento}</div>}
+              {s.veiculo && <div>VEICULO: {s.veiculo}</div>}
+            </div>
+          ))
+        })}
+      </div>
+
+      <div className="flow-block">
+        <div className="flow-block-title">LOCAL</div>
+        {locations.map((l) => renderMarkRow('locations', l, l))}
+      </div>
+
+      <div className="flow-block">
+        <div className="flow-block-title">METODO</div>
+        {methods.map((m) => renderMarkRow('methods', m, m))}
+      </div>
+
+      <div className="flow-note">Toque na marca para alternar: [ ] possivel · [X] descartado · [!] principal</div>
+    </>
+  )
+
+  const renderChoice = (label, picked, mark, onPick, key) => (
+    <button
+      type="button"
+      key={key}
+      className={`flow-choice ${picked ? 'is-picked' : ''} ${mark === 'x' ? 'is-discarded' : ''} ${mark === '!' ? 'is-main' : ''}`}
+      onClick={onPick}
+    >
+      <span className="flow-choice-mark">{markGlyph(mark)}</span> {picked ? '[*] ' : '> '}{label}
+    </button>
+  )
+
+  const renderMandado = () => {
+    if (caseEnded) {
+      return (
+        <div className="flow-block">
+          <div className="flow-block-title">CASO ENCERRADO</div>
+          <div className={`flow-feedback ${state.solved ? 'success' : 'error'}`}>
+            {state.solved ? 'CASO RESOLVIDO COM SUCESSO!' : 'CASO ENCERRADO. VOCE FALHOU.'}
+          </div>
+          <div className="flow-box">
+            <div className="flow-box-title">{state.solved ? 'SUA ACUSACAO (CORRETA)' : 'SUA ULTIMA ACUSACAO'}</div>
+            <div>SUSPEITO: {state.hypothesis?.suspect || 'N/A'}</div>
+            <div>LOCAL: {state.hypothesis?.location || 'N/A'}</div>
+            <div>METODO: {state.hypothesis?.method || 'N/A'}</div>
+          </div>
+          <div className="flow-text">TENTATIVAS UTILIZADAS: {Math.min(attempts, maxAttempts)}/{maxAttempts > 3 ? '∞' : maxAttempts}</div>
+          <div className="flow-text">PRECISAO FINAL: {accuracy}%</div>
+          <div className="flow-actions">
+            <button type="button" className="flow-btn" onClick={onViewResult}>&gt; RESULTADO</button>
+            <button type="button" className="flow-btn secondary" onClick={onBack}>&gt; VOLTAR AO INICIO</button>
+          </div>
+        </div>
+      )
+    }
+
+    if (denied) {
+      return (
+        <div className="flow-block flow-denied accusation-feedback error">
+          <div className="flow-block-title flow-denied-title">MANDADO NEGADO</div>
+          {denied.reasons.map((r, i) => <div key={i} className="flow-text">- {r}</div>)}
+          <div className="flow-note">Revise a FICHA ou prossiga por sua conta e risco.</div>
+          <div className="flow-actions">
+            <button type="button" className="flow-btn" onClick={() => { setDenied(null); openPanel('ficha') }}>&gt; REVISAR FICHA</button>
+            <button
+              type="button"
+              className="flow-btn secondary"
+              onClick={() => { setDenied(null); setWarrantFor(mSuspect); setFeedback(null) }}
+            >
+              EMITIR MESMO ASSIM
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    return (
+      <div className="flow-block accusation-form-dos flow-mandado">
+        {!warrantFor ? (
+          <>
+            <div className="flow-block-title">MANDADO · ETAPA 1/2: SUSPEITO</div>
+            <div className="flow-text">TENTATIVAS: {maxAttempts > 3 ? attempts : `${attempts}/${maxAttempts} (${remainingAttempts} ${remainingAttempts === 1 ? 'RESTANTE' : 'RESTANTES'})`}</div>
+            <div className="flow-list">
+              {suspects.map((s, i) => {
+                const value = suspectValue(s)
+                return renderChoice(s.displayName || value, mSuspect === value, marks.suspects?.[value] || '', () => { setMSuspect(value); setFeedback(null) }, `s-${i}`)
+              })}
+            </div>
+            <div className="flow-note">As marcas [ ] [X] [!] vem da sua FICHA.</div>
+            <div className="flow-actions">
+              <button type="button" className="flow-btn" onClick={requestWarrant}>PEDIR MANDADO</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flow-block-title">MANDADO EMITIDO · ETAPA 2/2: CAPTURA</div>
+            <div className="flow-text">SUSPEITO: <span className="flow-bright">{warrantFor}</span></div>
+            <div className="flow-subtitle">LOCAL</div>
+            <div className="flow-list">
+              {locations.map((l, i) => renderChoice(l, mLocation === l, marks.locations?.[l] || '', () => { setMLocation(l); setFeedback(null) }, `l-${i}`))}
+            </div>
+            <div className="flow-subtitle">METODO</div>
+            <div className="flow-list">
+              {methods.map((m, i) => renderChoice(m, mMethod === m, marks.methods?.[m] || '', () => { setMMethod(m); setFeedback(null) }, `m-${i}`))}
+            </div>
+            <div className="flow-actions">
+              <button type="button" className="flow-btn" onClick={confirmCapture}>CONFIRMAR CAPTURA</button>
+              <button type="button" className="flow-btn secondary" onClick={() => { setWarrantFor(null); setFeedback(null) }}>TROCAR SUSPEITO</button>
+            </div>
+          </>
+        )}
+        {feedback && (
+          <div className={`flow-feedback accusation-feedback ${feedback.kind}`}>{feedback.text}</div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="investigation investigation-dos investigation-full-dos-main-root flow-root">
+      <div className="flow-status">
+        <div className="flow-status-case">CASO #{caseNumber} · {crime.type || 'CRIME'}</div>
+        <div className="flow-status-line">
+          TENTATIVAS {Math.min(attempts, maxAttempts)}/{maxAttempts > 3 ? '∞' : maxAttempts}
+          {' | '}PISTAS {cluesRevealed.length}/{clues.length}
+          {' | '}DEPOIMENTOS {witnessesViewed.length}/{witnesses.length}
+          {' | '}MANDADO: {caseEnded ? (state.solved ? 'CUMPRIDO' : 'FALHOU') : warrantFor ? 'EMITIDO' : 'NAO EMITIDO'}
+        </div>
+        <div className="flow-next">
+          <span>{nextStep}</span>
+          {tutorialActive && !caseEnded && (
+            <button type="button" className="flow-skip" onClick={finishTutorial}>[PULAR TUTORIAL]</button>
           )}
         </div>
-      )}
-      {fullDosMain && !showAccusation && (
-        <div className="investigation-embedded-precision">
-          PRECISAO: {Math.max(0, 100 - (revealedClues.length * 5) - (witnessesViewed.length * 3) - (currentAttempts * 10))}%
-        </div>
-      )}
+      </div>
+
+      <div className="flow-body">
+        {panel === 'investigar' && renderInvestigar()}
+        {panel === 'interrogar' && renderInterrogar()}
+        {panel === 'ficha' && renderFicha()}
+        {panel === 'mandado' && renderMandado()}
+      </div>
+
+      <nav className="flow-cmdbar" aria-label="Comandos do caso">
+        {COMMANDS.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className={`flow-cmd ${panel === c.id ? 'is-active' : ''} ${tutorialActive && !caseEnded && ((c.id === 'investigar' && cluesRevealed.length === 0 && witnessesViewed.length === 0) || (c.id === 'ficha' && !fichaSeen && (cluesRevealed.length > 0 || witnessesViewed.length > 0))) ? 'is-hint' : ''}`}
+            onClick={() => openPanel(c.id)}
+            aria-current={panel === c.id ? 'page' : undefined}
+          >
+            {c.label}
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }

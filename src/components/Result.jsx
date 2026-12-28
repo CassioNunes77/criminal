@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { computeAccuracyByAttempts } from '../utils/flowUtils'
 import './Result.css'
 
 function Result({ crime, state, onBack, onBackToInvestigation, onViewDossier }) {
@@ -22,7 +23,7 @@ function Result({ crime, state, onBack, onBackToInvestigation, onViewDossier }) 
 
   const cluesRevealed = displayStats.cluesDiscovered || (crime.clues ? crime.clues.filter(c => c.revealed).length : 0)
   const witnessesViewed = displayStats.witnessesViewed || []
-  const witnessesCount = witnessesViewed.length || (crime.witnesses ? crime.witnesses.length : 0)
+  const witnessesCount = witnessesViewed.length
   
   const renderCluesBar = () => {
     const total = crime.clues ? crime.clues.length : 7
@@ -45,21 +46,12 @@ function Result({ crime, state, onBack, onBackToInvestigation, onViewDossier }) 
   const cluesBar = renderCluesBar()
   const witnessesBar = renderWitnessesBar()
 
-  // Precisão: 100% base. Maior peso para tentativas (55%), depois pistas (25%), testemunhas (20%)
-  // 1ª tentativa correta + 0 pistas + 0 testemunhas = 100%
-  // 3 tentativas sem resolver = 0%
+  // Precisão: baseada apenas em tentativas erradas. Abrir pistas/testemunhas não penaliza.
   const totalClues = crime.clues ? crime.clues.length : 7
   const totalWitnesses = crime.witnesses ? crime.witnesses.length : 5
   const maxAttempts = 3
   const isFailed = !state.solved && (displayStats.attempts || 0) >= maxAttempts
-  const accuracy = isFailed
-    ? 0
-    : Math.max(0, Math.min(100, Math.round(
-        100 -
-        cluesRevealed * (25 / totalClues) -
-        witnessesCount * (20 / totalWitnesses) -
-        Math.max(0, displayStats.attempts - 1) * (55 / (maxAttempts - 1))
-      )))
+  const accuracy = computeAccuracyByAttempts(state.solved && !isFailed, displayStats.attempts)
 
   const renderAccuracyBar = () => {
     const safeFilled = Math.max(0, Math.min(Math.round(accuracy / 10), 10))

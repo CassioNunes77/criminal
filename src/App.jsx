@@ -25,7 +25,10 @@ function App() {
     },
     streak: 0,
     solved: false,
-    failed: false
+    failed: false,
+    fichaMarks: { suspects: {}, locations: {}, methods: {} },
+    registro: [],
+    dismissedSuggestions: []
   })
 
   const load = async () => {
@@ -52,6 +55,14 @@ function App() {
             streak: parsed.streak || 0,
             solved: parsed.solved || false,
             failed: parsed.failed || false,
+            // Novo fluxo (FICHA): estados antigos não têm estes campos
+            fichaMarks: {
+              suspects: parsed.fichaMarks?.suspects || {},
+              locations: parsed.fichaMarks?.locations || {},
+              methods: parsed.fichaMarks?.methods || {}
+            },
+            registro: Array.isArray(parsed.registro) ? parsed.registro : [],
+            dismissedSuggestions: Array.isArray(parsed.dismissedSuggestions) ? parsed.dismissedSuggestions : [],
             solvedStats: parsed.solvedStats || (parsed.solved ? {
               attempts: parsed.attempts || 0,
               cluesDiscovered: parsed.cluesDiscovered || 0,
@@ -70,7 +81,10 @@ function App() {
           hypothesis: { suspect: null, location: null, method: null },
           streak: 0,
           solved: false,
-          failed: false
+          failed: false,
+          fichaMarks: { suspects: {}, locations: {}, methods: {} },
+          registro: [],
+          dismissedSuggestions: []
         })
       }
       const elapsed = Date.now() - startTime
@@ -103,7 +117,8 @@ function App() {
     if (viewed.includes(witnessIndex)) return
     const newState = {
       ...investigationState,
-      witnessesViewed: [...viewed, witnessIndex]
+      witnessesViewed: [...viewed, witnessIndex],
+      registro: [...baseRegistro(investigationState), { kind: 'witness', id: witnessIndex }]
     }
     setInvestigationState(newState)
     if (!investigationState.solved) saveState(newState) // Só persiste se não concluiu
@@ -117,7 +132,8 @@ function App() {
     const newState = {
       ...investigationState,
       cluesDiscovered: caseEnded ? investigationState.cluesDiscovered : investigationState.cluesDiscovered + 1,
-      cluesRevealed: [...(investigationState.cluesRevealed || []), clueType]
+      cluesRevealed: [...(investigationState.cluesRevealed || []), clueType],
+      registro: [...baseRegistro(investigationState), { kind: 'clue', id: clueType }]
     }
     setInvestigationState(newState)
     if (!caseEnded) saveState(newState)
@@ -176,6 +192,22 @@ function App() {
     return isCorrect
   }
 
+  // Registro cronológico; para estados antigos, reconstrói a partir de pistas e depoimentos já vistos
+  const baseRegistro = (st) => {
+    if (Array.isArray(st.registro) && st.registro.length > 0) return st.registro
+    return [
+      ...(st.cluesRevealed || []).map(t => ({ kind: 'clue', id: t })),
+      ...(st.witnessesViewed || []).map(i => ({ kind: 'witness', id: i }))
+    ]
+  }
+
+  const updateFicha = (patch) => {
+    if (!currentCrime) return
+    const newState = { ...investigationState, ...patch }
+    setInvestigationState(newState)
+    saveState(newState)
+  }
+
   const saveState = (state) => {
     if (currentCrime) {
       localStorage.setItem(`crime_${currentCrime.id}`, JSON.stringify({
@@ -207,6 +239,7 @@ function App() {
         onDiscoverClue={discoverClue}
         onViewWitness={viewWitness}
         onMakeAccusation={makeAccusation}
+        onUpdateFicha={updateFicha}
         onShowStats={() => setScreen('stats')}
       />
     </div>

@@ -1,3 +1,5 @@
+import { computeAccuracyByAttempts } from './flowUtils'
+
 /**
  * Utilitário para estatísticas de casos resolvidos.
  * Agrega dados do localStorage (crime_*) e calcula médias por dia.
@@ -12,16 +14,8 @@ function computeAccuracy(state) {
   if (!state) return 0
   const solved = state.solved === true
   const attempts = state.attempts || 0
-  const cluesRevealed = (state.cluesRevealed || []).length
-  const witnessesCount = (state.witnessesViewed || []).length
-  const isFailed = !solved && attempts >= MAX_ATTEMPTS
-  if (isFailed) return 0
-  return Math.max(0, Math.min(100, Math.round(
-    100 -
-    cluesRevealed * (25 / TOTAL_CLUES) -
-    witnessesCount * (20 / TOTAL_WITNESSES) -
-    Math.max(0, attempts - 1) * (55 / (MAX_ATTEMPTS - 1))
-  )))
+  // Precisão baseada apenas em tentativas erradas (pistas/testemunhas não penalizam)
+  return computeAccuracyByAttempts(solved, attempts)
 }
 
 function idToDateStr(id) {

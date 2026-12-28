@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import './Home.css'
+import './InvestigationFlow.css'
 import { TypewriterSound } from '../utils/typewriterSound'
 import { isSoundEnabled, isHumEnabled, toggleSound, toggleHum, onSoundSettingsChange } from '../utils/sfx'
 import Investigation from './Investigation'
@@ -17,6 +18,7 @@ function Home({
   onDiscoverClue,
   onViewWitness,
   onMakeAccusation,
+  onUpdateFicha,
   onShowStats
 }) {
   const [displayedText, setDisplayedText] = useState('')
@@ -1030,6 +1032,14 @@ function Home({
                 ))}
                 {missionDots && <span className="omni-dots">{missionDots}</span>}
               </div>
+              {missionComplete && (
+                <div className="omni-modal-briefing">
+                  <div className="briefing-title">BRIEFING</div>
+                  <div>OBJETIVO: IDENTIFICAR O SUSPEITO, O LOCAL EXATO E O METODO.</div>
+                  <div>COMANDOS: INVESTIGAR · INTERROGAR · FICHA · MANDADO</div>
+                  <div>LIMITE: 3 TENTATIVAS DE CAPTURA. CADA ERRO CONTA.</div>
+                </div>
+              )}
               <div className="omni-modal-actions">
                 <button
                   type="button"
@@ -1121,6 +1131,7 @@ function Home({
               onDiscoverClue={onDiscoverClue}
               onViewWitness={onViewWitness}
               onMakeAccusation={onMakeAccusation}
+              onUpdateFicha={onUpdateFicha}
               onViewResult={() => setScreen('result')}
               onBack={() => setScreen('home')}
               onSuspectsDbOpenChange={setSuspectsDbOpen}

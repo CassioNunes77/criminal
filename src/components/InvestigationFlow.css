@@ -374,3 +374,26 @@
     font-size: 14px;
   }
 }
+
+/* Tela do caso presa à altura da janela: o conteúdo rola por dentro e a barra
+   de comandos fica sempre visível no rodapé (mobile e desktop). */
+.home-omni-shell.screen-investigation {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.home-omni-shell.screen-investigation .omni-frame,
+.home-omni-shell.screen-investigation .dos-main,
+.home-omni-shell.screen-investigation .flow-root {
+  min-height: 0;
+}
+
+.home-omni-shell.screen-investigation .dos-main {
+  overflow: hidden;
+}
+
+.home-omni-shell.screen-investigation .flow-body {
+  overflow-y: auto;
+}
+

@@ -7,6 +7,7 @@ import { recordPlay } from './utils/gameStatsService'
 import { installAudioUnlock, installUiSounds } from './utils/sfx'
 import './App.css'
 import './omni-theme.css'
+import './ui-v2.css'
 
 function App() {
   const [screen, setScreen] = useState('home')

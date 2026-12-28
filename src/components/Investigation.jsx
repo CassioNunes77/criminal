@@ -10,6 +10,7 @@ import {
   wrongFeedback,
   wrongParts
 } from '../utils/flowUtils'
+import { sfx } from '../utils/sfx'
 import './Investigation.css'
 import './Home.css'
 import './InvestigationDos.css'
@@ -78,6 +79,7 @@ function Investigation({
   }
 
   const openPanel = (id) => {
+    if (id !== panel) sfx.tab()
     setPanel(id)
     if (id === 'ficha') setFichaSeen(true)
     if (id === 'mandado' && tutorialActive) finishTutorial()
@@ -89,6 +91,7 @@ function Investigation({
     if (!onUpdateFicha) return
     const current = marks[group]?.[key] || ''
     const next = MARK_CYCLE[(MARK_CYCLE.indexOf(current) + 1) % MARK_CYCLE.length]
+    sfx.mark(next)
     const groupMarks = { ...(marks[group] || {}) }
     if (next === '!') {
       // só um principal por grupo
@@ -127,6 +130,7 @@ function Investigation({
   // ---------- MANDADO ----------
   const requestWarrant = () => {
     if (!mSuspect) {
+      sfx.deny()
       setFeedback({ text: 'SELECIONE UM SUSPEITO PARA O MANDADO.', kind: 'warning' })
       return
     }
@@ -139,15 +143,18 @@ function Investigation({
       reasons.push(`EVIDENCIAS INSUFICIENTES: ${notDiscardedSuspects.length} SUSPEITOS AINDA NAO DESCARTADOS NA FICHA.`)
     }
     if (reasons.length > 0) {
+      sfx.deny()
       setDenied({ reasons })
       return
     }
+    sfx.stamp()
     setWarrantFor(mSuspect)
     setFeedback({ text: 'MANDADO EMITIDO.', kind: 'success' })
   }
 
   const confirmCapture = () => {
     if (!warrantFor || !mLocation || !mMethod) {
+      sfx.deny()
       setFeedback({ text: 'SELECIONE LOCAL E METODO.', kind: 'warning' })
       return
     }
@@ -156,7 +163,10 @@ function Investigation({
       return
     }
     const ok = onMakeAccusation(warrantFor, mLocation, mMethod)
+    if (ok) sfx.success()
     if (!ok) {
+      if (remainingAttempts - 1 <= 0) sfx.fail()
+      else sfx.wrong()
       const parts = wrongParts(crime, warrantFor, mLocation, mMethod)
       const left = remainingAttempts - 1
       setFeedback({
@@ -195,7 +205,7 @@ function Investigation({
                 {revealed ? (
                   <div className="flow-clue-text"><span className="flow-tag">[{clue.type}]</span> {clue.text}</div>
                 ) : (
-                  <button type="button" className="flow-row-btn" onClick={() => onDiscoverClue(clue.type)}>
+                  <button type="button" className="flow-row-btn" data-sfx="scan" onClick={() => onDiscoverClue(clue.type)}>
                     &gt; REVELAR {clue.type}.DAT
                   </button>
                 )}
@@ -226,7 +236,7 @@ function Investigation({
               {viewed ? (
                 <div className="flow-text">DEPOIMENTO: {w.statement}</div>
               ) : (
-                <button type="button" className="flow-row-btn" onClick={() => onViewWitness(i)}>
+                <button type="button" className="flow-row-btn" data-sfx="scan" onClick={() => onViewWitness(i)}>
                   &gt; INTERROGAR
                 </button>
               )}
@@ -246,6 +256,7 @@ function Investigation({
           type="button"
           className="flow-mark-btn"
           onClick={() => cycleMark(group, key)}
+          data-sfx="custom"
           aria-label={`Marcar ${label}`}
         >
           {markGlyph(m)}
@@ -296,7 +307,7 @@ function Investigation({
                 {s.source} cita {s.label} com um alibi. Descartar {s.label}?
               </div>
               <div className="flow-actions">
-                <button type="button" className="flow-btn" onClick={() => { setMark('suspects', s.suspect, 'x'); dismissSuggestion(s.suspect) }}>
+                <button type="button" className="flow-btn" data-sfx="custom" onClick={() => { sfx.mark('x'); setMark('suspects', s.suspect, 'x'); dismissSuggestion(s.suspect) }}>
                   DESCARTAR [X]
                 </button>
                 <button type="button" className="flow-btn secondary" onClick={() => dismissSuggestion(s.suspect)}>
@@ -385,7 +396,7 @@ function Investigation({
             <button
               type="button"
               className="flow-btn secondary"
-              onClick={() => { setDenied(null); setWarrantFor(mSuspect); setFeedback(null) }}
+              onClick={() => { sfx.stamp(); setDenied(null); setWarrantFor(mSuspect); setFeedback(null) }}
             >
               EMITIR MESMO ASSIM
             </button>
@@ -408,7 +419,7 @@ function Investigation({
             </div>
             <div className="flow-note">As marcas [ ] [X] [!] vem da sua FICHA.</div>
             <div className="flow-actions">
-              <button type="button" className="flow-btn" onClick={requestWarrant}>PEDIR MANDADO</button>
+              <button type="button" className="flow-btn" data-sfx="custom" onClick={requestWarrant}>PEDIR MANDADO</button>
             </div>
           </>
         ) : (
@@ -424,7 +435,7 @@ function Investigation({
               {methods.map((m, i) => renderChoice(m, mMethod === m, marks.methods?.[m] || '', () => { setMMethod(m); setFeedback(null) }, `m-${i}`))}
             </div>
             <div className="flow-actions">
-              <button type="button" className="flow-btn" onClick={confirmCapture}>CONFIRMAR CAPTURA</button>
+              <button type="button" className="flow-btn" data-sfx="custom" onClick={confirmCapture}>CONFIRMAR CAPTURA</button>
               <button type="button" className="flow-btn secondary" onClick={() => { setWarrantFor(null); setFeedback(null) }}>TROCAR SUSPEITO</button>
             </div>
           </>
@@ -441,10 +452,10 @@ function Investigation({
       <div className="flow-status">
         <div className="flow-status-case">CASO #{caseNumber} · {crime.type || 'CRIME'}</div>
         <div className="flow-status-line">
-          TENTATIVAS {Math.min(attempts, maxAttempts)}/{maxAttempts > 3 ? '∞' : maxAttempts}
-          {' | '}PISTAS {cluesRevealed.length}/{clues.length}
-          {' | '}DEPOIMENTOS {witnessesViewed.length}/{witnesses.length}
-          {' | '}MANDADO: {caseEnded ? (state.solved ? 'CUMPRIDO' : 'FALHOU') : warrantFor ? 'EMITIDO' : 'NAO EMITIDO'}
+          <span className="flow-stat"><span className="flow-stat-k">TENTATIVAS</span><span className="flow-stat-v">{Math.min(attempts, maxAttempts)}/{maxAttempts > 3 ? '∞' : maxAttempts}</span></span>
+          <span className="flow-stat"><span className="flow-stat-k">PISTAS</span><span className="flow-stat-v">{cluesRevealed.length}/{clues.length}</span></span>
+          <span className="flow-stat"><span className="flow-stat-k">DEPOIMENTOS</span><span className="flow-stat-v">{witnessesViewed.length}/{witnesses.length}</span></span>
+          <span className="flow-stat"><span className="flow-stat-k">MANDADO</span><span className="flow-stat-v">{caseEnded ? (state.solved ? 'CUMPRIDO' : 'FALHOU') : warrantFor ? 'EMITIDO' : 'NAO EMITIDO'}</span></span>
         </div>
         <div className="flow-next">
           <span>{nextStep}</span>

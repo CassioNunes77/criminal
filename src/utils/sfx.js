@@ -115,6 +115,7 @@ function noise({ dur = 0.03, vol = 0.04, freq = 2500, q = 0.8, delay = 0 }) {
 
 let lastMove = 0
 let lastSelect = 0
+let lastHover = 0
 
 export const sfx = {
   /** Mover seleção na lista (bipe curto e agudo). */
@@ -126,12 +127,70 @@ export const sfx = {
   },
   /** Confirmar / abrir item (clique + bipe duplo). */
   select() {
+    sfx.press()
+  },
+  /** Pressionar botão: clique mecânico de tecla DOS + chirp curto. */
+  press() {
     const now = performance.now()
-    if (now - lastSelect < 60) return
+    if (now - lastSelect < 45) return
     lastSelect = now
-    noise({ dur: 0.02, vol: 0.05, freq: 3200 })
-    tone({ freq: 660, type: 'square', dur: 0.04, vol: 0.02 })
-    tone({ freq: 990, type: 'square', dur: 0.05, vol: 0.018, delay: 0.045 })
+    noise({ dur: 0.018, vol: 0.07, freq: 3800, q: 1.2 })
+    noise({ dur: 0.03, vol: 0.035, freq: 900, q: 0.7, delay: 0.012 })
+    tone({ freq: 1800, to: 2400, type: 'square', dur: 0.035, vol: 0.016, delay: 0.004 })
+  },
+  /** Troca de aba/tela: tick + varredura curta de terminal. */
+  tab() {
+    noise({ dur: 0.015, vol: 0.04, freq: 2600 })
+    tone({ freq: 520, to: 1400, type: 'square', dur: 0.07, vol: 0.018, delay: 0.01 })
+    tone({ freq: 1400, type: 'triangle', dur: 0.04, vol: 0.012, delay: 0.075 })
+  },
+  /** Revelar pista / interrogar: rajada curta de teletipo / decodificação. */
+  scan() {
+    const steps = [1240, 1560, 980, 1860, 1320, 2100]
+    steps.forEach((f, i) => {
+      tone({ freq: f, type: 'square', dur: 0.028, vol: 0.014, delay: i * 0.032 })
+      noise({ dur: 0.012, vol: 0.025, freq: 3000 + i * 300, delay: i * 0.032 })
+    })
+    tone({ freq: 2400, type: 'triangle', dur: 0.06, vol: 0.014, delay: steps.length * 0.032 })
+  },
+  /** Alternar marca da FICHA. next: '' neutro, 'x' descartado, '!' principal. */
+  mark(next) {
+    if (next === 'x') {
+      noise({ dur: 0.03, vol: 0.06, freq: 700, q: 0.8 })
+      tone({ freq: 320, to: 220, type: 'square', dur: 0.06, vol: 0.02 })
+    } else if (next === '!') {
+      noise({ dur: 0.012, vol: 0.03, freq: 4200 })
+      tone({ freq: 1760, type: 'triangle', dur: 0.09, vol: 0.026 })
+      tone({ freq: 2637, type: 'sine', dur: 0.07, vol: 0.014, delay: 0.02 })
+    } else {
+      noise({ dur: 0.02, vol: 0.045, freq: 2200 })
+      tone({ freq: 880, type: 'square', dur: 0.035, vol: 0.016 })
+    }
+  },
+  /** Mandado emitido: carimbo / confirmação. */
+  stamp() {
+    noise({ dur: 0.06, vol: 0.09, freq: 420, q: 0.6 })
+    tone({ freq: 140, to: 70, type: 'sine', dur: 0.12, vol: 0.06 })
+    tone({ freq: 660, type: 'square', dur: 0.05, vol: 0.018, delay: 0.09 })
+    tone({ freq: 990, type: 'square', dur: 0.08, vol: 0.018, delay: 0.14 })
+  },
+  /** Acusação errada (ainda há tentativas): dois bipes graves. */
+  wrong() {
+    tone({ freq: 220, type: 'square', dur: 0.09, vol: 0.026 })
+    tone({ freq: 175, type: 'square', dur: 0.12, vol: 0.026, delay: 0.11 })
+  },
+  /** Caso falhou: tom escuro descendente. */
+  fail() {
+    tone({ freq: 392, to: 98, type: 'sawtooth', dur: 0.7, vol: 0.03, attack: 0.01 })
+    tone({ freq: 196, to: 62, type: 'square', dur: 0.75, vol: 0.018, attack: 0.01, delay: 0.05 })
+    noise({ dur: 0.25, vol: 0.03, freq: 300, q: 0.5, delay: 0.5 })
+  },
+  /** Hover/foco no desktop: tique muito suave. */
+  hover() {
+    const now = performance.now()
+    if (now - lastHover < 70) return
+    lastHover = now
+    tone({ freq: 2100, type: 'sine', dur: 0.018, vol: 0.006 })
   },
   /** Abrir diálogo (arpejo ascendente). */
   open() {
@@ -152,7 +211,8 @@ export const sfx = {
   },
   /** Sucesso (acusação correta). */
   success() {
-    ;[523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.08, vol: 0.018, delay: i * 0.07 }))
+    ;[523, 659, 784, 1047, 1319].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.09, vol: 0.018, delay: i * 0.07 }))
+    ;[523, 659, 784].forEach((f) => tone({ freq: f, type: 'triangle', dur: 0.55, vol: 0.014, delay: 0.36, attack: 0.02 }))
   },
   /** Partida do sistema (relé + varredura + bipe POST). */
   boot() {
@@ -239,14 +299,32 @@ export function installAudioUnlock() {
     else if (unlocked) ctx.resume().catch(() => {})
   }
   const opts = { capture: true, passive: true }
-  window.addEventListener('pointerdown', unlock, opts)
-  window.addEventListener('touchend', unlock, opts)
-  window.addEventListener('keydown', unlock, opts)
+  const unlockGesture = () => {
+    unlock()
+    // iOS: tocar um buffer silencioso dentro do gesto libera o áudio de vez
+    try {
+      const c = ctx
+      if (c) {
+        const b = c.createBuffer(1, 1, 22050)
+        const src = c.createBufferSource()
+        src.buffer = b
+        src.connect(c.destination)
+        src.start(0)
+      }
+    } catch { /* ignore */ }
+  }
+  window.addEventListener('pointerdown', unlockGesture, opts)
+  window.addEventListener('touchstart', unlockGesture, opts)
+  window.addEventListener('touchend', unlockGesture, opts)
+  window.addEventListener('click', unlockGesture, opts)
+  window.addEventListener('keydown', unlockGesture, opts)
   document.addEventListener('visibilitychange', onVis)
   return () => {
-    window.removeEventListener('pointerdown', unlock, opts)
-    window.removeEventListener('touchend', unlock, opts)
-    window.removeEventListener('keydown', unlock, opts)
+    window.removeEventListener('pointerdown', unlockGesture, opts)
+    window.removeEventListener('touchstart', unlockGesture, opts)
+    window.removeEventListener('touchend', unlockGesture, opts)
+    window.removeEventListener('click', unlockGesture, opts)
+    window.removeEventListener('keydown', unlockGesture, opts)
     document.removeEventListener('visibilitychange', onVis)
   }
 }
@@ -262,7 +340,23 @@ export function installUiSounds(root = typeof document !== 'undefined' ? documen
     const el = e.target?.closest?.(CLICK_SEL)
     if (!el || el.disabled) return
     if (el.classList.contains('dos-file-clue-disabled')) { sfx.deny(); return }
-    sfx.select()
+    const mode = el.closest('[data-sfx]')?.getAttribute('data-sfx')
+    if (mode === 'custom') return // o próprio botão toca o som específico
+    sfx.press()
+    if (mode === 'scan') sfx.scan()
+  }
+  let hoverEl = null
+  const onOver = (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return
+    const el = e.target?.closest?.(CLICK_SEL)
+    if (!el || el === hoverEl) return
+    hoverEl = el
+    if (el.disabled) return
+    sfx.hover()
+  }
+  const onOut = (e) => {
+    const el = e.target?.closest?.(CLICK_SEL)
+    if (el && el === hoverEl && !(e.relatedTarget && el.contains(e.relatedTarget))) hoverEl = null
   }
   const onKey = (e) => {
     if (e.key === 'Enter') sfx.select()
@@ -282,7 +376,10 @@ export function installUiSounds(root = typeof document !== 'undefined' ? documen
         if (n.nodeType !== 1) return
         if (matchesAny(n, '.omni-modal-denied')) sfx.deny()
         else if (matchesAny(n, '.omni-modal-layer, .accusation-form-dos')) sfx.open()
-        if (matchesAny(n, '.feedback.error, .accusation-feedback.error, .case-closed-feedback.error')) sfx.deny()
+        // O novo fluxo (flow-*) toca sons próprios; evita som duplicado
+        const inFlow = n.matches?.('[class*="flow-"]') || n.querySelector?.('[class*="flow-"]') || n.closest?.('.flow-root')
+        if (inFlow) { /* tratado pelo componente */ }
+        else if (matchesAny(n, '.feedback.error, .accusation-feedback.error, .case-closed-feedback.error')) sfx.deny()
         else if (matchesAny(n, '.accusation-feedback.success')) sfx.success()
       })
       r.removedNodes.forEach((n) => {
@@ -293,10 +390,14 @@ export function installUiSounds(root = typeof document !== 'undefined' ? documen
   })
   mo.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true })
   root.addEventListener('click', onClick, true)
+  root.addEventListener('pointerover', onOver, true)
+  root.addEventListener('pointerout', onOut, true)
   window.addEventListener('keydown', onKey, true)
   return () => {
     mo.disconnect()
     root.removeEventListener('click', onClick, true)
+    root.removeEventListener('pointerover', onOver, true)
+    root.removeEventListener('pointerout', onOut, true)
     window.removeEventListener('keydown', onKey, true)
   }
 }

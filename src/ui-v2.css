@@ -1,0 +1,485 @@
+/* =====================================================================
+   UI v2 · leitura confortável + separação visual das seções
+   (inspirado no Omni-piOS do SUPERHOT: preto, ciano/branco, vermelho)
+   Carregado por último para sobrepor tamanhos antigos.
+   ===================================================================== */
+
+/* ---------- Status do caso ---------- */
+.home-omni-shell .flow-root .flow-status {
+  padding: 12px 14px 12px;
+  border-bottom: 1.5px solid var(--omni-line, rgba(186, 236, 252, 0.78));
+}
+
+.home-omni-shell .flow-root .flow-status-case {
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+}
+
+.home-omni-shell .flow-root .flow-status-line {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 14px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.home-omni-shell .flow-root .flow-stat {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.home-omni-shell .flow-root .flow-stat-k {
+  color: var(--omni-soft, #a9dcee);
+  opacity: 0.8;
+  letter-spacing: 0.04em;
+  font-size: 0.86em;
+}
+
+.home-omni-shell .flow-root .flow-stat-v {
+  color: var(--omni-bright, #f2fcff);
+}
+
+/* ---------- Próximo passo: faixa de destaque ---------- */
+.home-omni-shell .flow-root .flow-next {
+  margin-top: 10px;
+  padding: 7px 10px 7px 12px;
+  border-left: 3px solid var(--omni-red, #ff2b55);
+  background: linear-gradient(90deg, rgba(255, 43, 85, 0.16), rgba(140, 220, 255, 0.06) 70%, rgba(0, 0, 0, 0));
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--omni-bright, #f2fcff);
+}
+
+.home-omni-shell .flow-root .flow-skip {
+  font-size: 13px;
+}
+
+/* ---------- Corpo ---------- */
+.home-omni-shell .flow-root .flow-body {
+  padding: 16px 14px 22px;
+}
+
+.home-omni-shell .flow-root .flow-block + .flow-block {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--omni-line-soft, rgba(140, 220, 255, 0.35));
+}
+
+/* Títulos de seção: bloco DOS invertido */
+.home-omni-shell .flow-root .flow-block-title {
+  display: inline-block;
+  max-width: 100%;
+  background: var(--omni-fg, #dff7ff);
+  color: #000 !important;
+  text-shadow: none !important;
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  padding: 3px 9px 2px;
+  margin: 0 0 14px;
+  border-bottom: 0;
+}
+
+.home-omni-shell .flow-root .flow-denied-title {
+  background: var(--omni-red, #ff2b55);
+  color: #fff4f6 !important;
+}
+
+.home-omni-shell .flow-root .flow-subtitle {
+  display: inline-block;
+  margin: 16px 0 8px;
+  padding: 0 0 2px;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: var(--omni-bright, #f2fcff);
+  border-bottom: 1px solid var(--omni-line-soft, rgba(140, 220, 255, 0.35));
+}
+
+/* Texto de leitura */
+.home-omni-shell .flow-root .flow-text,
+.home-omni-shell .flow-root .flow-clue.is-revealed .flow-clue-text,
+.home-omni-shell .flow-root .flow-registro-item,
+.home-omni-shell .flow-root .flow-row-btn,
+.home-omni-shell .flow-root .flow-choice,
+.home-omni-shell .flow-root .flow-mark-label,
+.home-omni-shell .flow-root .flow-witness-name,
+.home-omni-shell .flow-root .flow-feedback,
+.home-omni-shell .flow-root .flow-box {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.home-omni-shell .flow-root .flow-text > div + div:not(.flow-blank) {
+  margin-top: 2px;
+}
+
+.home-omni-shell .flow-root .flow-note {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.home-omni-shell .flow-root .flow-suspect-details {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ---------- Pistas: cada uma é um item separado ---------- */
+.home-omni-shell .flow-root .flow-list {
+  gap: 10px;
+}
+
+.home-omni-shell .flow-root .flow-clue {
+  padding: 8px 10px 8px 12px;
+  border-left: 3px solid rgba(140, 220, 255, 0.28);
+}
+
+.home-omni-shell .flow-root .flow-clue.is-revealed {
+  border-left-color: var(--omni-line, rgba(186, 236, 252, 0.78));
+  background: rgba(140, 220, 255, 0.055);
+}
+
+.home-omni-shell .flow-root .flow-clue:not(.is-revealed) {
+  padding: 0;
+  border-left: 0;
+}
+
+.home-omni-shell .flow-root .flow-tag {
+  display: inline-block;
+  color: var(--omni-bright, #f2fcff);
+  letter-spacing: 0.06em;
+  padding: 0 5px;
+  margin-right: 4px;
+  background: rgba(140, 220, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(140, 220, 255, 0.28);
+}
+
+.home-omni-shell .flow-root .flow-row-btn {
+  padding: 10px 10px;
+  min-height: 44px;
+}
+
+/* ---------- Depoimentos ---------- */
+.home-omni-shell .flow-root .flow-witness {
+  padding: 10px 10px 10px 12px;
+  border-left: 3px solid rgba(140, 220, 255, 0.35);
+  background: rgba(140, 220, 255, 0.04);
+}
+
+.home-omni-shell .flow-root .flow-witness + .flow-witness {
+  margin-top: 2px;
+}
+
+.home-omni-shell .flow-root .flow-witness-name {
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+}
+
+.home-omni-shell .flow-root .flow-witness .flow-row-btn {
+  margin-top: 2px;
+}
+
+/* ---------- FICHA ---------- */
+.home-omni-shell .flow-root .flow-registro-item {
+  padding: 7px 10px 7px 12px;
+  border-left: 3px solid rgba(140, 220, 255, 0.35);
+  background: rgba(140, 220, 255, 0.04);
+}
+
+.home-omni-shell .flow-root .flow-registro-item .flow-tag {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  margin-right: 2px;
+  color: var(--omni-bright, #f2fcff);
+}
+
+.home-omni-shell .flow-root .flow-mark-row {
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px dotted rgba(140, 220, 255, 0.22);
+}
+
+.home-omni-shell .flow-root .flow-mark-btn,
+.home-omni-shell .flow-root button.flow-mark-btn {
+  min-width: 46px;
+  min-height: 38px;
+  font-size: 17px;
+}
+
+.home-omni-shell .flow-root .flow-mark-row.is-main {
+  background: rgba(255, 43, 85, 0.08);
+}
+
+.home-omni-shell .flow-root .flow-suggest-item {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-left: 3px solid #ffe08a;
+  background: rgba(255, 224, 138, 0.05);
+}
+
+/* ---------- MANDADO ---------- */
+.home-omni-shell .flow-root .flow-choice {
+  padding: 10px 10px;
+  min-height: 44px;
+  border-left: 3px solid transparent;
+}
+
+.home-omni-shell .flow-root .flow-choice.is-picked {
+  border-left-color: #fff4f6;
+}
+
+.home-omni-shell .flow-root .flow-btn,
+.home-omni-shell .flow-root button.flow-btn {
+  padding: 10px 14px;
+  min-height: 44px;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+
+.home-omni-shell .flow-root .flow-feedback,
+.home-omni-shell .flow-root .flow-box {
+  margin-top: 14px;
+  padding: 10px 12px;
+}
+
+.home-omni-shell .flow-root .flow-denied {
+  padding: 14px 12px;
+}
+
+/* ---------- Barra de comandos ---------- */
+.home-omni-shell .flow-root .flow-cmdbar {
+  border-top: 1.5px solid var(--omni-line, rgba(186, 236, 252, 0.78));
+  box-shadow: 0 -8px 14px rgba(0, 0, 0, 0.9);
+}
+
+.home-omni-shell .flow-root .flow-cmd,
+.home-omni-shell .flow-root button.flow-cmd {
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  padding: 14px 2px;
+  min-height: 50px;
+}
+
+.home-omni-shell.screen-investigation .dos-bottom-bar {
+  border-top: 1px dashed var(--omni-line-soft, rgba(140, 220, 255, 0.35));
+}
+
+@media (max-width: 360px) {
+  .home-omni-shell .flow-root .flow-cmd,
+  .home-omni-shell .flow-root button.flow-cmd { font-size: 13px; letter-spacing: 0; }
+  .home-omni-shell .flow-root .flow-status-line { font-size: 13px; }
+}
+
+@media (min-width: 768px) {
+  .home-omni-shell .flow-root .flow-status { padding: 18px 24px 14px; }
+  .home-omni-shell .flow-root .flow-body { padding: 20px 24px 26px; }
+  .home-omni-shell .flow-root .flow-status-case { font-size: 20px; }
+  .home-omni-shell .flow-root .flow-status-line {
+    grid-template-columns: repeat(4, max-content);
+    gap: 6px 28px;
+    font-size: 16px;
+  }
+  .home-omni-shell .flow-root .flow-next { font-size: 17px; }
+  .home-omni-shell .flow-root .flow-block-title { font-size: 17px; }
+  .home-omni-shell .flow-root .flow-text,
+  .home-omni-shell .flow-root .flow-clue.is-revealed .flow-clue-text,
+  .home-omni-shell .flow-root .flow-registro-item,
+  .home-omni-shell .flow-root .flow-row-btn,
+  .home-omni-shell .flow-root .flow-choice,
+  .home-omni-shell .flow-root .flow-mark-label,
+  .home-omni-shell .flow-root .flow-witness-name,
+  .home-omni-shell .flow-root .flow-feedback,
+  .home-omni-shell .flow-root .flow-box {
+    font-size: 18px;
+  }
+  .home-omni-shell .flow-root .flow-note,
+  .home-omni-shell .flow-root .flow-suspect-details { font-size: 15px; }
+  .home-omni-shell .flow-root .flow-cmd,
+  .home-omni-shell .flow-root button.flow-cmd { font-size: 17px; }
+}
+
+/* =====================================================================
+   RESULTADO: hierarquia clara (antes tudo em 11px para caber com o menu)
+   ===================================================================== */
+.home-omni-shell .result .terminal-header {
+  margin: 6px 0 18px !important;
+  text-align: center;
+}
+
+.home-omni-shell .result .terminal-header .title,
+.home-omni-shell .result.result--solved .terminal-header .title {
+  display: inline-block;
+  font-size: 22px !important;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  padding: 5px 14px 4px !important;
+  background: var(--omni-fg, #dff7ff);
+  color: #000 !important;
+  text-shadow: none !important;
+}
+
+.home-omni-shell .result .terminal-header .title.error {
+  background: var(--omni-red, #ff2b55);
+  color: #fff4f6 !important;
+}
+
+.home-omni-shell .result .terminal-content {
+  padding: 0 16px 18px;
+  line-height: 1.5;
+}
+
+.home-omni-shell .result .solution-section,
+.home-omni-shell .result.result--solved .solution-section {
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.home-omni-shell .result .section-title,
+.home-omni-shell .result.result--solved .solution-section .section-title,
+.home-omni-shell .result.result--solved .result-section .section-title {
+  display: inline-block;
+  font-size: 14px !important;
+  letter-spacing: 0.14em;
+  color: var(--omni-soft, #a9dcee) !important;
+  margin: 0 0 10px;
+  padding: 0 0 3px;
+  border-bottom: 1px solid var(--omni-line-soft, rgba(140, 220, 255, 0.35));
+}
+
+.home-omni-shell .result .solution-item,
+.home-omni-shell .result.result--solved .solution-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 17px;
+  line-height: 1.45;
+  margin: 6px 0;
+  color: var(--omni-soft, #a9dcee);
+}
+
+.home-omni-shell .result .solution-item .highlight {
+  color: var(--omni-bright, #f2fcff);
+}
+
+.home-omni-shell .result .solution-destination,
+.home-omni-shell .result.result--solved .solution-destination {
+  margin: 12px 0 4px;
+  padding: 8px 0 8px 12px;
+  border-left: 3px solid var(--omni-line, rgba(186, 236, 252, 0.78));
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.home-omni-shell .result .solution-destination-failed {
+  border-left-color: var(--omni-red, #ff2b55) !important;
+}
+
+.home-omni-shell .result .separator:not(.separator-full-width),
+.home-omni-shell .result.result--solved .separator:not(.separator-full-width) {
+  margin: 16px 0 !important;
+  width: 100%;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.home-omni-shell .result .stats-section,
+.home-omni-shell .result.result--solved .stats-section {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.home-omni-shell .result .stat-item,
+.home-omni-shell .result.result--solved .stat-item {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--omni-soft, #a9dcee);
+  text-align: left;
+  padding: 5px 10px;
+  background: rgba(140, 220, 255, 0.05);
+  border-left: 3px solid rgba(140, 220, 255, 0.35);
+}
+
+/* valor numérico fica na mesma linha; destaca pelo brilho */
+.home-omni-shell .result .stat-item { color: var(--omni-bright, #f2fcff); }
+
+.home-omni-shell .result .result-section,
+.home-omni-shell .result.result--solved .result-section {
+  margin: 0 0 6px;
+  text-align: left;
+}
+
+.home-omni-shell .result .accuracy-bar {
+  font-size: 26px;
+  letter-spacing: 0.08em;
+  margin: 6px 0 4px;
+}
+
+.home-omni-shell .result .accuracy-text,
+.home-omni-shell .result.result--solved .accuracy-text {
+  font-size: 17px;
+  margin: 2px 0 6px;
+  color: var(--omni-bright, #f2fcff);
+}
+
+.home-omni-shell .result .terminal-button,
+.home-omni-shell .result.result--solved .terminal-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 16px !important;
+  line-height: 1.35;
+  padding: 11px 10px !important;
+  margin: 8px 0 0 !important;
+  min-height: 46px;
+}
+
+.home-omni-shell .result .result-share-btn,
+.home-omni-shell .result.result--solved .result-share-btn {
+  margin-top: 12px !important;
+}
+
+.home-omni-shell .result .share-feedback,
+.home-omni-shell .result.result--solved .share-feedback {
+  font-size: 14px;
+  margin: 8px 0;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.home-omni-shell .result .case-code-section,
+.home-omni-shell .result.result--solved .case-code-section {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--omni-line-soft, rgba(140, 220, 255, 0.35));
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  .home-omni-shell .result .stats-section,
+  .home-omni-shell .result.result--solved .stats-section {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .home-omni-shell .result .stat-item,
+  .home-omni-shell .result.result--solved .stat-item { font-size: 15px; text-align: center; }
+  .home-omni-shell .result .terminal-content {
+    max-width: 720px;
+    padding: 0 24px 24px;
+  }
+  .home-omni-shell .result .terminal-header .title,
+  .home-omni-shell .result.result--solved .terminal-header .title { font-size: 26px !important; }
+  .home-omni-shell .result .solution-item,
+  .home-omni-shell .result.result--solved .solution-item { font-size: 19px; }
+  .home-omni-shell .result .terminal-button,
+  .home-omni-shell .result.result--solved .terminal-button { font-size: 17px !important; max-width: 460px; }
+}

@@ -1114,7 +1114,9 @@ function Home({
 
 
   /* ===================== DEMAIS TELAS (investigação, resultado, dossiê, stats) ===================== */
-  const showSideMenu = screen === 'result' || screen === 'dossier' || screen === 'stats'
+  // O menu de arquivos do início não acompanha resultado/dossiê/stats: no celular
+  // ele era empilhado embaixo do conteúdo (order: 2) e parecia parte da tela.
+  const showSideMenu = false
 
   return (
     <div className={`home home-dos home-omni-shell screen-${screen}`}>
